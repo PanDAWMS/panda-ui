@@ -70,7 +70,7 @@ export class TaskDetailsPanelComponent {
 
   onClose(): void {
     this.close.emit();
-    this.router.navigate(['/tasks']);
+    this.router.navigate(['/tasks'], { queryParamsHandling: 'preserve' });
   }
 
   ngOnDestroy(): void {
