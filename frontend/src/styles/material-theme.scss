@@ -41,10 +41,10 @@ body {
 
 :root {
   // Override system-level typography variables to use smaller font sizes and line heights
-  --mat-sys-title-large-size: 1rem;
-  --mat-sys-title-large-line-height: 1.25rem;
-  --mat-sys-title-medium-size: 0.875rem;
-  --mat-sys-title-medium-line-height: 1.125rem;
+  --mat-sys-title-large-size: 1.25rem;
+  --mat-sys-title-large-line-height: 1.5rem;
+  --mat-sys-title-medium-size: 1rem;
+  --mat-sys-title-medium-line-height: 1.25rem;
   --mat-sys-title-small-size: 0.875rem;
   --mat-sys-title-small-line-height: 1.125rem;
 
@@ -191,6 +191,40 @@ body {
       container-color: var(--mat-sys-on-error-container),
       supporting-text-color: var(--mat-sys-on-error),
       button-color: var(--mat-sys-on-error),
+    )
+  );
+
+  @include mat.slide-toggle-overrides(
+    (
+      track-height: 24px,
+      track-width: 40px,
+
+      handle-height: 18px,
+      handle-width: 40px,
+
+      // = track-width → no extra slide
+      unselected-handle-size: 12px,
+      selected-handle-size: 18px,
+      with-icon-handle-size: 18px,
+      pressed-handle-size: 20px,
+      selected-icon-size: 12px,
+      unselected-icon-size: 12px,
+
+      // handle center: 12px from the left (off), 28px from the left (on)
+      unselected-handle-horizontal-margin: 0 6px,
+      unselected-with-icon-handle-horizontal-margin: 0 3px,
+      unselected-pressed-handle-horizontal-margin: 0 2px,
+      selected-handle-horizontal-margin: 0 19px,
+      selected-with-icon-handle-horizontal-margin: 0 19px,
+      selected-pressed-handle-horizontal-margin: 0 18px,
+
+      state-layer-size: 32px,
+      touch-target-size: 24px,
+
+      selected-hover-state-layer-opacity: 0,
+      unselected-hover-state-layer-opacity: 0,
+      selected-pressed-state-layer-opacity: 0,
+      unselected-pressed-state-layer-opacity: 0,
     )
   );
 

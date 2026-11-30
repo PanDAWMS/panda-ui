@@ -1,0 +1,37 @@
+@let v = view();
+<div [style.--tone-color]="toneColor()">
+  <div class="flex items-end">
+    @for (l of v.labels; track $index; let i = $index, first = $first, last = $last) {
+    <div
+      class="flex flex-none flex-col"
+      [class.items-start]="first"
+      [class.items-center]="!first && !last"
+      [class.items-end]="last">
+      <div class="label">{{ l.label }}</div>
+      <div class="time whitespace-nowrap">
+        {{ l.text ?? '—' }}
+        @if (l.showUtc) { <span class="utc">UTC</span> }
+      </div>
+
+      <!-- dot row: line pieces reach to the column edges, so the line never breaks -->
+      <div class="mt-1 flex h-2.5 w-full items-center">
+        @if (!first) { <span class="flex-1" [class]="v.segments[i - 1].cls"></span> }
+        <span
+          class="size-2.5 flex-none rounded-full"
+          [class.tone-bg]="v.dots[i]"
+          [class.pending-ring]="!v.dots[i]"></span>
+        @if (!last) { <span class="flex-1" [class]="v.segments[i].cls"></span> }
+      </div>
+    </div>
+
+    @if (!last) {
+    <div class="flex h-2.5 min-w-6 items-center self-end" [style.flex-grow]="v.segments[i].grow">
+      <span class="w-full" [class]="v.segments[i].cls"></span>
+    </div>
+    } }
+  </div>
+
+  @if (v.summary) {
+  <p class="summary m-0 mt-1">{{ v.summary }}</p>
+  }
+</div>

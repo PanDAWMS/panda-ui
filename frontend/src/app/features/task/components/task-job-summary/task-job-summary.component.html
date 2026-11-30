@@ -1,0 +1,124 @@
+<div class="flex flex-col gap-2">
+  <mat-card appearance="outlined">
+    <mat-card-content class="my-1">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex flex-wrap items-baseline gap-2">
+          <h3 class="font-medium">Jobs</h3>
+          @if (summary(); as s) {
+          <span class="text-sm secondary-text">
+            {{ s.njobs.total | pluralize: 'job' }}
+            @if (mode() === 'drop' && s.njobs.dropped > 0) {
+            <span>· {{ s.njobs.dropped | pluralize: 'previous attempt' }} hidden</span>
+            }
+          </span>
+          }
+        </div>
+        <mat-slide-toggle
+          [checked]="mode() === 'nodrop'"
+          [disabled]="isLoading()"
+          (change)="onAllAttemptsToggle($event)">
+          Show all attempts
+        </mat-slide-toggle>
+      </div>
+
+      @if (isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading job summary" />
+      } @else if (error()) {
+      <p class="text-sm" role="alert">The job summary could not be loaded.</p>
+      } @else if (summary()) {
+      <div class="flex flex-col gap-2">
+        @for (row of stateRows(); track row.category) {
+        <app-progress-bar-segmented
+          [counts]="row.counts"
+          [title]="(row.category | titlecase) + ' · ' + (row.total | pluralize: 'job')"
+          [showLegend]="true" />
+        } @empty {
+        <p class="text-sm secondary-text">This task has no jobs.</p>
+        }
+      </div>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  @if (!isLoading() && errors().length > 0) {
+  <mat-card appearance="outlined">
+    <mat-card-content class="my-1">
+      <div class="flex flex-wrap items-baseline gap-2 mb-2">
+        <h3 class="font-medium">Errors</h3>
+        <span class="text-sm secondary-text">{{ nFailedJobs() | pluralize: 'failed job' }}</span>
+      </div>
+
+      <mat-accordion multi>
+        @for (category of errors(); track category.id; let first = $first) {
+        <mat-expansion-panel [expanded]="first">
+          <mat-expansion-panel-header>
+            <mat-panel-title>{{ category.name }}</mat-panel-title>
+            <mat-panel-description>
+              {{ category.count | pluralize: 'job' }} · {{ category.pct }}% of run jobs
+            </mat-panel-description>
+          </mat-expansion-panel-header>
+
+          @if (category.description) {
+          <p class="text-sm mb-2">{{ category.description }}</p>
+          } @if (category.sites.length > 0) {
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="text-sm font-medium">Top sites:</span>
+            @for (site of category.sites; track site.name) {
+            <app-badge [label]="site.name + ' · ' + site.count" mode="soft" />
+            }
+          </div>
+          }
+
+          <div class="overflow-x-auto">
+            <table class="error-codes w-full text-sm">
+              <caption class="sr-only">
+                Most frequent errors of category
+                {{
+                  category.name
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Error</th>
+                  <th scope="col" class="text-right">Jobs</th>
+                  <th scope="col">Diagnostics</th>
+                  <th scope="col">Example jobs</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (code of category.codes; track code.code) {
+                <tr>
+                  <td class="font-mono whitespace-nowrap">{{ code.code || 'no error code' }}</td>
+                  <td class="text-right">{{ code.count }}</td>
+                  <td>
+                    @for (detail of code.details; track detail.code) {
+                    <div class="mb-1">
+                      @if (code.details.length > 1) {
+                      <span class="font-mono font-medium">{{ detail.code }}</span>
+                      }
+                      <span class="diagnostics">{{ detail.diagnostics || '—' }}</span>
+                      @if (detail.description) {
+                      <p class="text-xs secondary-text">{{ detail.description }}</p>
+                      }
+                    </div>
+                    }
+                  </td>
+                  <td>
+                    <div class="flex flex-wrap gap-x-2">
+                      @for (pandaid of code.examples; track pandaid) {
+                      <a [routerLink]="['/job', pandaid]">{{ pandaid }}</a>
+                      }
+                    </div>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </mat-expansion-panel>
+        }
+      </mat-accordion>
+    </mat-card-content>
+  </mat-card>
+  }
+</div>

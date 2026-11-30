@@ -1,0 +1,35 @@
+.secondary-text {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error-codes {
+  border-collapse: collapse;
+
+  th {
+    font-weight: 500;
+    text-align: left;
+    color: var(--mat-sys-on-surface-variant);
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    padding: 0.25rem 0.5rem;
+  }
+
+  td {
+    vertical-align: top;
+    padding: 0.375rem 0.5rem;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  // long diagnostics are clamped to a few lines, the full text is still in the DOM for copy and screen readers
+  .diagnostics {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+}

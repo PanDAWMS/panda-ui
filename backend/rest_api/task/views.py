@@ -4,13 +4,17 @@ from rest_api.common.mixins.filter_result_header import FilterMetadataHeaderMixi
 from rest_api.common.utils.filter_engine import FilterResult, filter_single_queryset
 from rest_api.common.utils.pagination import StandardResultsSetPagination
 from rest_api.oauth.permissions import GlobalPermission
+from rest_api.task.constants import JOB_SUMMARY_MODES
+from rest_api.task.job_summary import get_task_job_summary
 from rest_api.task.models import JediDataset, JediTask
 from rest_api.task.serializers import TaskBasicSerializer, TaskDatasetSerializer, TaskFullSerializer
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.filters import OrderingFilter
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 
 class TaskListView(FilterMetadataHeaderMixin, ListAPIView):
@@ -112,3 +116,25 @@ class TaskDatasetListView(FilterMetadataHeaderMixin, ListAPIView):
             queryset=base_queryset, request_params=self.request.query_params.dict(), model=JediDataset, time_field="creationtime", default_hours=24
         )
         return queryset
+
+
+class TaskJobSummaryView(APIView):
+    """
+    Summary of a task's jobs: job states by category, resource usage, top errors and scouts.
+
+    Query params:
+        mode: "drop" (default) - only the last attempt of each job; "nodrop" - all attempts
+    """
+
+    object_type = "task"
+    authentication_classes = [TokenAuthentication, SessionAuthentication]
+    permission_classes = [IsAuthenticated, GlobalPermission]
+
+    def get(self, request, jeditaskid: int, *args, **kwargs) -> Response:
+        mode = request.query_params.get("mode", "drop")
+        if mode not in JOB_SUMMARY_MODES:
+            raise ValidationError({"mode": f"must be one of {', '.join(JOB_SUMMARY_MODES)}"})
+        task_status = JediTask.objects.filter(jeditaskid=jeditaskid).values_list("status", flat=True).first()
+        if task_status is None:
+            raise NotFound(detail=f"Task {jeditaskid} was not found.")
+        return Response(get_task_job_summary(jeditaskid, task_status, mode))

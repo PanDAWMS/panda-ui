@@ -1,4 +1,5 @@
 import json
+import unittest
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -54,3 +55,42 @@ class TaskListTests(APISimpleTestCase):
         self.assertIn("X-Applied-Filters", response)
         applied_filters = json.loads(response["X-Applied-Filters"])
         self.assertIn("hours", applied_filters)
+
+
+class TaskJobSummaryTests(APISimpleTestCase):
+    databases = {"default"}
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        task = JediTask.objects.order_by("-jeditaskid").first()
+        if not task:
+            raise unittest.SkipTest("No existing JediTask records found in the database.")
+        cls.jeditaskid = task.jeditaskid
+
+    def setUp(self):
+        self.url = reverse("task-job-summary", kwargs={"version": "v1", "jeditaskid": self.jeditaskid})
+        self.user, _ = User.objects.get_or_create(username="testuser")
+        self.client.force_authenticate(user=self.user)
+
+    def test_summary_sections(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        for key in ("njobs", "states", "resources", "errors", "scouts"):
+            self.assertIn(key, response.data)
+        n_by_state = sum(sum(c["counts"].values()) for c in response.data["states"])
+        self.assertEqual(n_by_state, response.data["njobs"]["total"])
+
+    def test_nodrop_keeps_all_attempts(self):
+        dropped = self.client.get(self.url).data["njobs"]
+        all_attempts = self.client.get(self.url, {"mode": "nodrop"}).data["njobs"]
+        self.assertEqual(all_attempts["dropped"], 0)
+        self.assertEqual(all_attempts["total"], dropped["total"] + dropped["dropped"])
+
+    def test_invalid_mode_raises_400(self):
+        response = self.client.get(self.url, {"mode": "everything"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_unknown_task_raises_404(self):
+        url = reverse("task-job-summary", kwargs={"version": "v1", "jeditaskid": 1})
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)

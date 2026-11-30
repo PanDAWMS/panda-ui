@@ -15,7 +15,11 @@ export class AppConfigService {
 
   // merge runtime config with defaults
   setConfig(config: Partial<AppConfig>): void {
-    this.config = { ...this.config, ...config };
+    this.config = {
+      ...this.config,
+      ...config,
+      layouts: { ...this.config.layouts, ...config.layouts },
+    };
   }
 
   getConfig(): AppConfig | undefined {

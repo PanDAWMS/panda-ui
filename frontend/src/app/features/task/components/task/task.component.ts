@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, InputSignal } from '@angular/core';
+import { Component, computed, inject, input, InputSignal, signal, WritableSignal } from '@angular/core';
 import { TaskParamsListComponent } from '../task-params-list/task-params-list.component';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TaskItemDetail } from '../../task.model';
@@ -10,10 +10,18 @@ import { TaskOverviewComponent } from '../task-overview/task-overview.component'
 import { DatasetItem } from '../../../dataset/dataset.model';
 import { DatasetSummaryComponent } from '../../../dataset/components/dataset-summary/dataset-summary.component';
 import { DatasetListComponent } from '../../../dataset/components/dataset-list/dataset-list.component';
+import { JobSummaryMode, TaskJobSummary } from '../../task-job-summary.model';
+import { TaskJobSummaryComponent } from '../task-job-summary/task-job-summary.component';
 
 @Component({
   selector: 'app-task',
-  imports: [TaskOverviewComponent, TaskParamsListComponent, DatasetSummaryComponent, DatasetListComponent],
+  imports: [
+    TaskOverviewComponent,
+    TaskJobSummaryComponent,
+    TaskParamsListComponent,
+    DatasetSummaryComponent,
+    DatasetListComponent,
+  ],
   templateUrl: './task.component.html',
   styleUrl: './task.component.scss',
 })
@@ -48,6 +56,19 @@ export class TaskComponent {
   datasets = computed(() => this.datasetsResource.value() ?? []);
   isDatasetsLoading = computed(() => this.datasetsResource.isLoading());
   datasetsLoadingError = computed(() => this.datasetsResource.error() as Error | undefined);
+
+  // Job summary, re-fetched when the task ID or the mode (last attempts only / all attempts) changes
+  jobSummaryMode: WritableSignal<JobSummaryMode> = signal<JobSummaryMode>('drop');
+  jobSummaryResource = rxResource<TaskJobSummary | null, { id: number | null; mode: JobSummaryMode }>({
+    params: () => ({ id: this.effectiveId(), mode: this.jobSummaryMode() }),
+    stream: ({ params }): Observable<TaskJobSummary | null> => {
+      if (params.id == null) return of(null);
+      return this.taskService.getTaskJobSummary(params.id, params.mode);
+    },
+  });
+  jobSummary = computed(() => this.jobSummaryResource.value() ?? null);
+  isJobSummaryLoading = computed(() => this.jobSummaryResource.isLoading());
+  jobSummaryLoadingError = computed(() => this.jobSummaryResource.error() as Error | undefined);
 
   ngOnInit(): void {
     this.docsService.setPageContext(DOCS_TASK);

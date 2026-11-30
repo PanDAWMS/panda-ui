@@ -2,6 +2,13 @@
 <div class="flex flex-col p-2 gap-2">
   <app-task-overview [task]="currentTask" />
 
+  <app-task-job-summary
+    [summary]="jobSummary()"
+    [isLoading]="isJobSummaryLoading()"
+    [error]="jobSummaryLoadingError()"
+    [mode]="jobSummaryMode()"
+    (modeChange)="jobSummaryMode.set($event)" />
+
   @if ( !isDatasetsLoading() && datasets(); as currentTaskDatasetList) {
   <app-dataset-summary [datasets]="currentTaskDatasetList" [isTask]="true" [isInputContainer]="isInputContainer()" />
   <app-dataset-list [datasets]="currentTaskDatasetList" [isTask]="true" />

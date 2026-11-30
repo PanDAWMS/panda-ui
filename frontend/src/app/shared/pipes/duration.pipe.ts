@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { formatDuration } from '../utils/date-utils';
+import { formatDuration } from '../utils/format-date';
 
 @Pipe({
   name: 'duration',

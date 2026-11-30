@@ -160,6 +160,7 @@
 
 $status-colors: (
   defined: gray,
+  waiting: amber,
   registered: gray,
   assigned: blue,
   activated: blue,
@@ -178,6 +179,7 @@ $status-colors: (
   merging: violet,
   transferring: violet,
   finished: green,
+  subfinished: green,
   failed: red,
   closed: gray,
   cancelled: orange,
