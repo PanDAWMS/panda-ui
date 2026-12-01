@@ -61,7 +61,7 @@
     <ng-container matColumnDef="created">
       <th mat-header-cell *matHeaderCellDef mat-sort-header="creationtime">Created</th>
       <td mat-cell *matCellDef="let row">
-        {{ row.creationtime | date: 'yyyy MMM d, HH:mm' }}
+        {{ row.creationtime | utcDate: 'yyyy MMM d, HH:mm' }}
       </td>
     </ng-container>
 

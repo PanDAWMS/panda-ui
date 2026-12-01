@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatMenuTrigger } from '@angular/material/menu';
 import { QuickTimePreset } from '../../search.model';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
+import { provideUtcDateAdapter } from '../../../../core/date/utc-date-adapter';
 
 describe('FilterToolbarComponent', () => {
   let component: FilterToolbarComponent;
@@ -31,6 +32,8 @@ describe('FilterToolbarComponent', () => {
       providers: [
         { provide: Router, useValue: mockRouter },
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
+        // provided app-wide in app.config.ts
+        provideUtcDateAdapter(),
       ],
     }).compileComponents();
 
@@ -78,8 +81,10 @@ describe('FilterToolbarComponent', () => {
       fixture.detectChanges();
 
       expect(component['filterForm'].value.timePreset).toBe('custom');
-      expect(component['filterForm'].value.dateFrom).toBe('2026-01-01');
-      expect(component['filterForm'].value.dateTo).toBe('2026-01-05');
+      // URL days become UTC-midnight Dates for the datepicker
+      expect(component['filterForm'].value.dateFrom).toEqual(new Date('2026-01-01T00:00:00Z'));
+      expect(component['filterForm'].value.dateTo).toEqual(new Date('2026-01-05T00:00:00Z'));
+      expect(component['timeLabel']()).toBe('Jan 1 – Jan 5');
     });
 
     it('should enforce maxHoursAllowed and maxDaysAllowed validators when provided in config', () => {
@@ -134,7 +139,6 @@ describe('FilterToolbarComponent', () => {
       expect(mockRouter.navigate).toHaveBeenCalledWith([], {
         relativeTo: mockActivatedRoute,
         queryParams: { hours: 12, days: null, date_from: null, date_to: null },
-        queryParamsHandling: 'merge',
         replaceUrl: true,
       });
     });
@@ -176,7 +180,6 @@ describe('FilterToolbarComponent', () => {
           date_from: '2026-03-01',
           date_to: '2026-03-10',
         },
-        queryParamsHandling: 'merge',
         replaceUrl: true,
       });
     });

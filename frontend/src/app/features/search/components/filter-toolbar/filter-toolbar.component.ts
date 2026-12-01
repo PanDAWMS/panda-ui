@@ -17,7 +17,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
@@ -36,6 +35,7 @@ import {
 } from '../../search.model';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LoggingService } from '../../../../core/services/logging.service';
+import { formatIsoDayShort, fromIsoDay, toIsoDay } from '../../../../shared/utils/format-date';
 
 @Component({
   selector: 'app-filter-toolbar',
@@ -47,7 +47,6 @@ import { LoggingService } from '../../../../core/services/logging.service';
     MatSelectModule,
     MatInputModule,
     MatDatepickerModule,
-    MatNativeDateModule,
     MatButtonModule,
     MatIconModule,
     MatChipsModule,
@@ -128,8 +127,9 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
     const urlParams = this.route.snapshot.queryParams;
     const hours = urlParams['hours'] ? Number(urlParams['hours']) : init.hours ?? null;
     const days = urlParams['days'] ? Number(urlParams['days']) : init.days ?? null;
-    const dateFrom = urlParams['date_from'] || init.date_from || null;
-    const dateTo = urlParams['date_to'] || init.date_to || null;
+    // datepicker works with UTC-midnight Dates (UtcDateAdapter)
+    const dateFrom = fromIsoDay(urlParams['date_from'] || init.date_from);
+    const dateTo = fromIsoDay(urlParams['date_to'] || init.date_to);
 
     // Determine preset string representation
     let preset: QuickTimePreset = timeConfig.defaultPreset || '24h';
@@ -334,8 +334,10 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
     const preset = val.timePreset;
 
     if (preset === 'custom') {
-      const formatDate = (d: any) =>
-        d ? new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '...';
+      const formatDate = (d: Date | string | null): string => {
+        const day = toIsoDay(d);
+        return day ? formatIsoDayShort(day) : '...';
+      };
 
       const from = formatDate(val.dateFrom);
       const to = formatDate(val.dateTo);
@@ -556,8 +558,8 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
     const queryParams: FilterParams = {
       hours: formVal.customHours || (formVal.timePreset?.endsWith('h') ? parseInt(formVal.timePreset, 10) : null),
       days: formVal.customDays || (formVal.timePreset?.endsWith('d') ? parseInt(formVal.timePreset, 10) : null),
-      date_from: formVal.dateFrom ? new Date(formVal.dateFrom).toISOString().split('T')[0] : null,
-      date_to: formVal.dateTo ? new Date(formVal.dateTo).toISOString().split('T')[0] : null,
+      date_from: toIsoDay(formVal.dateFrom),
+      date_to: toIsoDay(formVal.dateTo),
     };
 
     const activeKeys = new Set(this.activeFieldKeys());

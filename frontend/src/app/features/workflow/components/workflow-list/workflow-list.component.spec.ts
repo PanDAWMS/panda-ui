@@ -1,7 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { WorkflowListComponent } from './workflow-list.component';
-import { appConfig } from '../../../../app.config';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { provideUtcDateAdapter } from '../../../../core/date/utc-date-adapter';
 
 describe('WorkflowListComponent', () => {
   let component: WorkflowListComponent;
@@ -10,7 +13,8 @@ describe('WorkflowListComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [WorkflowListComponent],
-      providers: [...appConfig.providers],
+      // mocked HTTP: unit tests must never call a real backend
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), provideUtcDateAdapter()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(WorkflowListComponent);

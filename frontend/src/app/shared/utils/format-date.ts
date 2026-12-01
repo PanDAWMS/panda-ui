@@ -18,6 +18,40 @@ export function formatUtcDate(v: DateInput): string | null {
   return ms == null ? null : new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 }
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * Formats a timestamp in UTC with a small pattern subset: yyyy, MMM, MM, dd, d, HH, mm, ss.
+ * Reads UTC getters only (Angular's formatDate with 'UTC' goes through local time and is off by
+ * an hour inside the browser's DST gap).
+ */
+export function formatUtc(v: DateInput, pattern = 'yyyy-MM-dd HH:mm'): string | null {
+  const ms = parseUtc(v);
+  if (ms == null) return null;
+  const d = new Date(ms);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return pattern.replace(/yyyy|MMM|MM|dd|d|HH|mm|ss/g, (token) => {
+    switch (token) {
+      case 'yyyy':
+        return String(d.getUTCFullYear());
+      case 'MMM':
+        return MONTHS_SHORT[d.getUTCMonth()];
+      case 'MM':
+        return pad(d.getUTCMonth() + 1);
+      case 'dd':
+        return pad(d.getUTCDate());
+      case 'd':
+        return String(d.getUTCDate());
+      case 'HH':
+        return pad(d.getUTCHours());
+      case 'mm':
+        return pad(d.getUTCMinutes());
+      default:
+        return pad(d.getUTCSeconds());
+    }
+  });
+}
+
 export function formatDuration(start?: DateInput, end?: DateInput): string {
   const startTime = parseUtc(start);
   if (startTime == null) return '—';
@@ -55,4 +89,26 @@ export function formatAgo(v: DateInput, now = Date.now()): string | null {
   if (minutes < 60) return rtf.format(-minutes, 'minute');
   if (minutes < 60 * 24) return rtf.format(-Math.round(minutes / 60), 'hour');
   return rtf.format(-Math.round(minutes / (60 * 24)), 'day');
+}
+
+/**
+ * UTC calendar day → 'yyyy-MM-dd'.
+ * Datepicker values are UTC-midnight Dates (see UtcDateAdapter);
+ * strings are expected to already start with 'yyyy-MM-dd'.
+ */
+export function toIsoDay(v: Date | string | null | undefined): string | null {
+  if (v == null || v === '') return null;
+  if (typeof v === 'string') return /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null;
+  return Number.isNaN(v.getTime()) ? null : v.toISOString().slice(0, 10);
+}
+
+/** 'yyyy-MM-dd' → UTC-midnight Date of that day (what the UTC datepicker expects). */
+export function fromIsoDay(v: string | null | undefined): Date | null {
+  const m = v ? /^(\d{4})-(\d{2})-(\d{2})/.exec(v) : null;
+  return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
+}
+
+/** 'yyyy-MM-dd' → 'Dec 1'. */
+export function formatIsoDayShort(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }

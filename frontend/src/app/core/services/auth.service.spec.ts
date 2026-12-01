@@ -75,7 +75,7 @@ describe('AuthService', () => {
       expect(userinfoReq.request.method).toBe('GET');
       userinfoReq.flush(mockUserProfile);
 
-      // 2. Flush usertoken endpoint (triggered by switchMap)
+      // 2. Flush usertoken endpoint (requested in parallel, init waits for both)
       const tokenReq = httpMock.expectOne(`${expectedAuthUrl}usertoken/`);
       expect(tokenReq.request.method).toBe('GET');
       tokenReq.flush({ token: 'mock-jwt-token-123' });
@@ -113,12 +113,16 @@ describe('AuthService', () => {
 
       const userinfoReq = httpMock.expectOne(`${expectedAuthUrl}userinfo/`);
       userinfoReq.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+      httpMock
+        .expectOne(`${expectedAuthUrl}usertoken/`)
+        .flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
 
       const user = await initPromise;
 
       expect(user).toBeNull();
       const currentUser = await firstValueFrom(service.user$);
       expect(currentUser).toBeNull();
+      expect(await firstValueFrom(service.token$)).toBeNull();
     });
 
     it('should return cached user if already initialized', async () => {

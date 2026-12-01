@@ -1,9 +1,6 @@
 <mat-drawer-container class="h-full w-full" [hasBackdrop]="true" (backdropClick)="closeDetails()">
   <mat-drawer-content class="h-full p-2 min-h-0 overflow-auto">
-    <app-filter-toolbar
-      [config]="filterConfig"
-      [initialParams]="currentFilterParams"
-      (applyFilters)="onApplyFilters($event)"></app-filter-toolbar>
+    <app-filter-toolbar [config]="filterConfig" [initialParams]="currentFilterParams"></app-filter-toolbar>
 
     @if (isWorkflowsLoading()) {
     <div class="loading-shade">
@@ -52,7 +49,7 @@
       <ng-container matColumnDef="created">
         <th mat-header-cell *matHeaderCellDef mat-sort-header="creation_time">Created</th>
         <td mat-cell *matCellDef="let element">
-          {{ element.creation_time | date: 'yyyy MMM d, HH:mm' }}
+          {{ element.creation_time | utcDate: 'yyyy MMM d, HH:mm' }}
         </td>
       </ng-container>
       <ng-container matColumnDef="duration">

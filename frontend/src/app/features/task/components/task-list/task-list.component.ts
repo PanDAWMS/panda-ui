@@ -10,7 +10,8 @@ import {
   WritableSignal,
 } from '@angular/core';
 import { BadgeComponent } from '../../../../shared/components/badge/badge.component';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
+import { UtcDatePipe } from '../../../../shared/pipes/utc-date.pipe';
 import { DurationPipe } from '../../../../shared/pipes/duration.pipe';
 import { FilterToolbarComponent } from '../../../search/components/filter-toolbar/filter-toolbar.component';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
@@ -31,6 +32,7 @@ import { TASK_STATUS_OPTIONS, TASK_TYPE_OPTIONS, TaskItem } from '../../task.mod
 import { DOCS_TASK } from '../../task.docs';
 import { map } from 'rxjs/operators';
 import { BreakAtPipe } from '../../../../shared/pipes/breakAt.pipe';
+import { cleanParams, withDefaultTimeRange } from '../../../search/search.utils';
 
 @Component({
   selector: 'app-task-list',
@@ -48,6 +50,7 @@ import { BreakAtPipe } from '../../../../shared/pipes/breakAt.pipe';
     RouterOutlet,
     RouterLink,
     BreakAtPipe,
+    UtcDatePipe,
   ],
   templateUrl: './task-list.component.html',
   styleUrl: './task-list.component.scss',
@@ -138,10 +141,11 @@ export class TaskListComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.docsService.setPageContext(DOCS_TASK);
-    // react to changes in URL from outside (direct link from top bar)
+    // URL is the single source of truth for filters: the filter toolbar writes them to the URL,
+    // and direct links / back-forward navigation land here too
     this.route.queryParams.subscribe((params) => {
       const { page, page_size, ordering, ...filters } = params;
-      this.currentFilterParams = filters as FilterParams;
+      this.currentFilterParams = withDefaultTimeRange(filters as FilterParams, this.filterConfig.time);
       // Reset pagination when filters change
       this.pageIndex = 0;
       if (this.paginator) {
@@ -161,22 +165,11 @@ export class TaskListComponent implements OnInit, AfterViewInit {
     }
   }
 
-  private cleanParams(params: FilterParams): Record<string, any> {
-    const cleaned: Record<string, any> = {};
-    if (!params) return cleaned;
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== null && value !== undefined && value !== '') {
-        cleaned[key] = value;
-      }
-    });
-    return cleaned;
-  }
-
   loadData(): void {
     this.isLoading.set(true);
 
     // build query params for an API call
-    const activeFilters = this.cleanParams(this.currentFilterParams);
+    const activeFilters = cleanParams(this.currentFilterParams);
     const queryParams = {
       page: this.pageIndex + 1,
       page_size: this.pageSize,
@@ -228,15 +221,6 @@ export class TaskListComponent implements OnInit, AfterViewInit {
       { status: 'done', count: row.files_finished },
       { status: 'failed', count: row.files_failed },
     ];
-  }
-
-  onApplyFilters(params: FilterParams): void {
-    this.currentFilterParams = params;
-    this.pageIndex = 0;
-    if (this.paginator) {
-      this.paginator.pageIndex = this.pageIndex;
-    }
-    this.loadData();
   }
 
   private handleSortChange(sortState: Sort): void {

@@ -30,7 +30,8 @@ export class SocketService {
   }
 
   async connect(endpoint: string): Promise<Observable<StreamEvent>> {
-    if (this.socket$ && !this.socket$.closed) {
+    // socket$ is dropped on close, so a stale (errored/closed) subject is never reused
+    if (this.socket$) {
       return this.socket$.asObservable() as Observable<StreamEvent>;
     }
 
@@ -46,7 +47,10 @@ export class SocketService {
         next: () => this.log.debug('Connected to websocket at', socketUrl),
       },
       closeObserver: {
-        next: () => this.log.debug('Connection closed'),
+        next: () => {
+          this.log.debug('Connection closed');
+          this.socket$ = undefined;
+        },
       },
     });
 
@@ -54,15 +58,14 @@ export class SocketService {
   }
 
   sendMessage(payload: { action: string; message?: string; conversation_id?: string }): void {
-    if (!this.socket$ || this.socket$.closed) {
+    if (!this.socket$) {
       throw new Error('WebSocket is not connected');
     }
     this.socket$.next(payload);
   }
 
   disconnect(): void {
-    if (this.socket$) {
-      this.socket$.complete();
-    }
+    this.socket$?.complete();
+    this.socket$ = undefined;
   }
 }

@@ -1,7 +1,6 @@
 import { inject, Injectable, Service, signal } from '@angular/core';
-import { DocTopic } from './docs.model';
 import { LoggingService } from '../../../../core/services/logging.service';
-import { PageContext } from '../../../../shared/models/page-context.model';
+import { DocTopic, PageContext } from '../../../../shared/models/page-context.model';
 
 const DOCS_GLOBAL: DocTopic[] = [
   {
