@@ -162,10 +162,10 @@ export const TASK_PAGE: PageDefinition<TaskItemDetail> = {
   fields: {
     tasktype: { label: 'Type', hideLabel: true, options: { anal: 'analysis', prod: 'production' } },
     processingtype: { label: 'Processing', hideLabel: true },
-    campaign: { label: 'Campaign', link: '/tasks?campaign={campaign}' },
-    reqid: { label: 'Request' },
+    campaign: { label: 'Campaign', link: '/tasks?campaign[eq]={campaign}' },
+    reqid: { label: 'Request', link: '/tasks?reqid[eq]={reqid}' },
     workinggroup: { label: 'Group' },
-    username: { label: 'User', link: '/tasks?username={username}' },
+    username: { label: 'User', link: '/tasks?username[eq]={username}' },
     parent_tid: { label: 'Parent', link: '/task/{parent_tid}', hideWhenEqual: 'jeditaskid' },
     currentpriority: { label: 'Priority', type: 'number', previousKey: 'taskpriority' },
     corecount: { label: 'Cores', type: 'number' },

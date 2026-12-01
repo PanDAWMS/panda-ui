@@ -17,7 +17,9 @@ function fillTemplate(tpl: string, item: Record<string, unknown>): string | null
   let missing = false;
   const url = tpl.replace(/\{(\w+)\}/g, (_, k) => {
     const v = item[k];
-    if (v == null || v === '') missing = true;
+    if (v === null || v === '') {
+      missing = true;
+    }
     return encodeURIComponent(String(v ?? ''));
   });
   return missing ? null : url;
@@ -74,7 +76,9 @@ export class TaskOverviewComponent {
     return this.layout()
       .fields(section)
       .flatMap((f) => {
-        if (f.hideWhenEqual && t[f.key] === t[f.hideWhenEqual]) return [];
+        if (f.hideWhenEqual && t[f.key] === t[f.hideWhenEqual]) {
+          return [];
+        }
         const text = formatFieldValue(
           f.type,
           t[f.key],
@@ -82,7 +86,9 @@ export class TaskOverviewComponent {
           f.options,
           f.previousKey ? t[f.previousKey] : null,
         );
-        if (text == null) return [];
+        if (text === null) {
+          return [];
+        }
         const url = f.link ? fillTemplate(f.link, item) : null;
         return [
           {

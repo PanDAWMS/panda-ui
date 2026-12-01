@@ -7,20 +7,20 @@
         Task <a class="task-link" [routerLink]="['/task/', data.jeditaskid]">#{{ data.jeditaskid }}</a>
         @if (externalTaskUrl(); as url) {
         <a
-          class="ext-link"
-          [href]="url"
-          target="_blank"
-          rel="noopener"
           aria-label="Open in ProdSys"
-          matTooltip="Open in ProdSys">
+          class="ext-link"
+          matTooltip="Open in ProdSys"
+          rel="noopener"
+          target="_blank"
+          [href]="url">
           <mat-icon inline>open_in_new</mat-icon>
         </a>
         }
       </h1>
 
-      <app-badge [label]="data.superstatus || data.status" [status]="data.superstatus || data.status" mode="soft" />
+      <app-badge mode="soft" [label]="data.superstatus || data.status" [status]="data.superstatus || data.status" />
       @if (data.superstatus && data.superstatus !== data.status) {
-      <app-badge [label]="'JEDI: ' + data.status" [status]="data.status" mode="text" />
+      <app-badge mode="text" [label]="'JEDI: ' + data.status" [status]="data.status" />
       } @if (identity().length) {
       <p class="identity m-0 flex flex-wrap items-center gap-x-2">
         @for (f of identity(); track f.key; let last = $last) {
@@ -28,12 +28,12 @@
           @if (f.label) { {{ f.label }} } @if (f.url && !f.external) {
           <a
             class="identity-value identity-link"
-            [routerLink]="f.url.split('?')[0]"
             [queryParams]="queryParams(f.url)"
+            [routerLink]="f.url.split('?')[0]"
             >{{ f.text }}</a
           >
           } @else if (f.url) {
-          <a class="identity-value identity-link" [href]="f.url" target="_blank" rel="noopener">{{ f.text }}</a>
+          <a class="identity-value identity-link" rel="noopener" target="_blank" [href]="f.url">{{ f.text }}</a>
           } @else {
           <span class="identity-value">{{ f.text }}</span>
           }
@@ -50,17 +50,18 @@
 </header>
 
 @if (showTimeline() || execution().length) {
-<section class="pui-surface @container" aria-label="Task timeline">
-  <div class="flex flex-col gap-2 @lg:flex-row @lg:items-start">
-    @if (showAlerts() && data.errordialog) {
-    <div class="alert" role="status">
-      <mat-icon class="alert-icon" aria-hidden="true">warning</mat-icon>
-      <div class="min-w-0">
-        <div class="alert-title">Logged status</div>
-        <div class="alert-text" [innerHTML]="data.errordialog"></div>
-      </div>
+<section aria-label="Task timeline" class="pui-surface @container flex flex-col gap-2">
+  @if (showAlerts() && data.errordialog) {
+  <div class="alert" role="status">
+    <mat-icon aria-hidden="true" class="alert-icon">warning</mat-icon>
+    <div class="min-w-0 flex-1">
+      <div class="alert-title">Logged status</div>
+      <div class="alert-text" [innerHTML]="data.errordialog"></div>
     </div>
-    } @if (showTimeline()) {
+  </div>
+  }
+  <div class="flex flex-col gap-2 @lg:flex-row @lg:items-start">
+    @if (showTimeline()) {
     <app-timeline class="min-w-0 flex-1" [points]="timeline()" [status]="data.status" />
     } @if (execution().length) {
     <dl
