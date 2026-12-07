@@ -5,7 +5,7 @@ import { routes } from './app.routes';
 import { httpErrorInterceptor } from './core/interceptors/http-error.interceptor';
 import { tokenInterceptor } from './core/interceptors/token.interceptor';
 import { appInitializer } from './core/init/app.initializer';
-import { provideUtcDateAdapter } from './core/date/utc-date-adapter';
+import { provideUtcDateAdapter } from './core/adapters/utc-date-adapter';
 import { AppTitleStrategy } from './core/services/app-title.service';
 import { ErrorHandlerService } from './core/services/error-handler.service';
 

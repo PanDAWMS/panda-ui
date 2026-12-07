@@ -22,7 +22,7 @@
       </div>
 
       @if (isLoading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Loading job summary" />
+      <mat-progress-bar aria-label="Loading job summary" mode="indeterminate" />
       } @else if (error()) {
       <p class="text-sm" role="alert">The job summary could not be loaded.</p>
       } @else if (summary()) {
@@ -30,8 +30,8 @@
         @for (row of stateRows(); track row.category) {
         <app-progress-bar-segmented
           [counts]="row.counts"
-          [title]="(row.category | titlecase) + ' · ' + (row.total | pluralize: 'job')"
-          [showLegend]="true" />
+          [showLegend]="true"
+          [title]="(row.category | titlecase) + ' · ' + (row.total | pluralize: 'job')" />
         } @empty {
         <p class="text-sm secondary-text">This task has no jobs.</p>
         }
@@ -64,7 +64,7 @@
           <div class="flex flex-wrap items-center gap-2 mb-2">
             <span class="text-sm font-medium">Top sites:</span>
             @for (site of category.sites; track site.name) {
-            <app-badge [label]="site.name + ' · ' + site.count" mode="soft" />
+            <app-badge mode="soft" [label]="site.name + ' · ' + site.count" />
             }
           </div>
           }
@@ -80,7 +80,7 @@
               <thead>
                 <tr>
                   <th scope="col">Error</th>
-                  <th scope="col" class="text-right">Jobs</th>
+                  <th class="text-right" scope="col">Jobs</th>
                   <th scope="col">Diagnostics</th>
                   <th scope="col">Example jobs</th>
                 </tr>

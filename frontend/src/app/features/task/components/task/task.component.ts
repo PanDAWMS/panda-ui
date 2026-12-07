@@ -35,7 +35,9 @@ export class TaskComponent {
   detailsResource = rxResource<TaskItemDetail | null, { id: number | null }>({
     params: () => ({ id: this.effectiveId() }),
     stream: ({ params }): Observable<TaskItemDetail | null> => {
-      if (params.id == null) return of(null);
+      if (params.id === null) {
+        return of(null);
+      }
       return this.taskService.getTask(params.id);
     },
   });
@@ -62,7 +64,9 @@ export class TaskComponent {
   jobSummaryResource = rxResource<TaskJobSummary | null, { id: number | null; mode: JobSummaryMode }>({
     params: () => ({ id: this.effectiveId(), mode: this.jobSummaryMode() }),
     stream: ({ params }): Observable<TaskJobSummary | null> => {
-      if (params.id == null) return of(null);
+      if (params.id === null) {
+        return of(null);
+      }
       return this.taskService.getTaskJobSummary(params.id, params.mode);
     },
   });

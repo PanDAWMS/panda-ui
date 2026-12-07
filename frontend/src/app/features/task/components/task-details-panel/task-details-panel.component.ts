@@ -8,7 +8,6 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Observable, of } from 'rxjs';
 import { TaskService } from '../../task.service';
 import { TaskItemDetail } from '../../task.model';
-import { TaskParamsListComponent } from '../task-params-list/task-params-list.component';
 import { LoggingService } from '../../../../core/services/logging.service';
 import { DocsService } from '../../../aide/components/docs/docs.service';
 import { TaskOverviewComponent } from '../task-overview/task-overview.component';
@@ -60,7 +59,9 @@ export class TaskDetailsPanelComponent {
   datasetsResource = rxResource<DatasetItem[], { id: number | null }>({
     params: () => ({ id: this.effectiveId() }),
     stream: ({ params }): Observable<DatasetItem[]> => {
-      if (params.id == null) return of([]);
+      if (params.id === null) {
+        return of([]);
+      }
       return this.taskService.getTaskDatasets(params.id);
     },
   });

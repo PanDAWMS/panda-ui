@@ -44,7 +44,7 @@
     </div>
   </div>
 
-  <div class="flex items-center gap-2">
+  <div *appIfInstalled="'notification'" class="flex items-center gap-2">
     <app-notification-subscribe-toggle [jeditaskid]="data.jeditaskid" />
   </div>
 </header>

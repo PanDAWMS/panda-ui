@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatMenuTrigger } from '@angular/material/menu';
 import { QuickTimePreset } from '../../search.model';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
-import { provideUtcDateAdapter } from '../../../../core/date/utc-date-adapter';
+import { provideUtcDateAdapter } from '../../../../core/adapters/utc-date-adapter';
 
 describe('FilterToolbarComponent', () => {
   let component: FilterToolbarComponent;

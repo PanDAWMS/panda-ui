@@ -12,6 +12,7 @@ import { TimelineComponent } from '../../../../shared/components/timeline/timeli
 import { formatFieldValue } from '../../../../shared/utils/format-value';
 import { BadgeComponent } from '../../../../shared/components/badge/badge.component';
 import { AppConfigService } from '../../../../core/services/app-config.service';
+import { IfInstalledDirective } from '../../../../core/directives/app-config.directive';
 
 function fillTemplate(tpl: string, item: Record<string, unknown>): string | null {
   let missing = false;
@@ -36,6 +37,7 @@ function fillTemplate(tpl: string, item: Record<string, unknown>): string | null
     BadgeComponent,
     NotificationSubscribeToggleComponent,
     TimelineComponent,
+    IfInstalledDirective,
   ],
   templateUrl: './task-overview.component.html',
   styleUrl: './task-overview.component.scss',
