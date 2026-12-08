@@ -1,17 +1,32 @@
-@if (taskDetails(); as currentTask) {
-<div class="flex flex-col p-2 gap-2">
+@if (taskLoadingError(); as err) {
+<div class="p-2">
+  <app-error-inline [context]="'Could not load task ' + id()" [error]="err" (retry)="taskResource.reload()" />
+</div>
+} @else if (isTaskLoading()) {
+<div class="flex justify-center p-6">
+  <mat-spinner aria-label="Loading task" diameter="32" />
+</div>
+} @else if (taskDetails(); as currentTask) {
+<div class="flex flex-col gap-2 p-2">
   <app-task-overview [task]="currentTask" />
 
   <app-task-job-summary
-    [summary]="jobSummary()"
-    [isLoading]="isJobSummaryLoading()"
     [error]="jobSummaryLoadingError()"
+    [isLoading]="isJobSummaryLoading()"
     [mode]="jobSummaryMode()"
-    (modeChange)="jobSummaryMode.set($event)" />
+    [summary]="jobSummary()"
+    (modeChange)="jobSummaryMode.set($event)"
+    (retry)="jobSummaryResource.reload()" />
 
-  @if ( !isDatasetsLoading() && datasets(); as currentTaskDatasetList) {
-  <app-dataset-summary [datasets]="currentTaskDatasetList" [isTask]="true" [isInputContainer]="isInputContainer()" />
-  <app-dataset-list [datasets]="currentTaskDatasetList" [isTask]="true" />
+  @if (datasetsLoadingError(); as err) {
+  <app-error-inline context="Could not load datasets" [error]="err" (retry)="datasetsResource.reload()" />
+  } @else if (isDatasetsLoading()) {
+  <div class="flex justify-center p-4">
+    <mat-spinner aria-label="Loading datasets" diameter="24" />
+  </div>
+  } @else {
+  <app-dataset-summary [datasets]="datasets()" [isInputContainer]="isInputContainer()" [isTask]="true" />
+  <app-dataset-list [datasets]="datasets()" [isTask]="true" />
   }
 
   <app-task-params-list [task]="currentTask" />

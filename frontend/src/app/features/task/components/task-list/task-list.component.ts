@@ -62,18 +62,18 @@ export class TaskListComponent implements OnInit, AfterViewInit {
   private route: ActivatedRoute = inject(ActivatedRoute);
   private taskService: TaskService = inject(TaskService);
 
-  isLoading: WritableSignal<boolean> = signal<boolean>(true);
+  readonly isLoading: WritableSignal<boolean> = signal<boolean>(true);
 
   protected readonly Math: Math = Math;
 
-  idParamName: string = 'jeditaskid';
+  idParamName = 'jeditaskid';
   displayedColumns: string[] = ['task', 'username', 'status', 'files', 'progress', 'created', 'duration'];
   dataSource: MatTableDataSource<TaskItem> = new MatTableDataSource<TaskItem>();
-  totalCount: number = 0;
-  pageSize: number = 20;
-  pageIndex: number = 0;
+  totalCount = 0;
+  pageSize = 20;
+  pageIndex = 0;
 
-  currentSort: string = `-${this.idParamName}`;
+  currentSort = `-${this.idParamName}`;
 
   // Filter config
   filterConfig: FilterToolbarConfig = {
@@ -126,7 +126,7 @@ export class TaskListComponent implements OnInit, AfterViewInit {
   );
 
   // activeTaskId signal
-  activeTaskId: Signal<number | null> = computed((): number | null => {
+  readonly activeTaskId: Signal<number | null> = computed((): number | null => {
     this.currentUrl();
     const childRoute = this.route.firstChild;
     const id = childRoute?.snapshot.paramMap.get('id');
@@ -134,7 +134,7 @@ export class TaskListComponent implements OnInit, AfterViewInit {
   });
 
   // Drawer opens automatically when child route /workflows/:id is active
-  isDrawerOpen: Signal<boolean> = computed((): boolean => {
+  readonly isDrawerOpen: Signal<boolean> = computed((): boolean => {
     this.currentUrl(); // Trigger reactivity on navigation change
     return this.route.firstChild !== null;
   });
@@ -202,12 +202,15 @@ export class TaskListComponent implements OnInit, AfterViewInit {
 
   // Row click navigates to child route /workflows/panel/:id
   onRowClick(workflow: TaskItem): void {
-    this.router.navigate(['panel', workflow.jeditaskid], { relativeTo: this.route, queryParamsHandling: 'preserve' });
+    void this.router.navigate(['panel', workflow.jeditaskid], {
+      relativeTo: this.route,
+      queryParamsHandling: 'preserve',
+    });
   }
 
   // Closing drawer navigates back to base route /workflows
   closeDetails(): void {
-    this.router.navigate(['/tasks'], { queryParamsHandling: 'preserve' });
+    void this.router.navigate(['/tasks'], { queryParamsHandling: 'preserve' });
   }
 
   onDrawerClosed(): void {
@@ -215,7 +218,9 @@ export class TaskListComponent implements OnInit, AfterViewInit {
   }
 
   getFileStatusCounts(row: TaskItem): StatusCount[] {
-    if (!row.files_total) return [];
+    if (!row.files_total) {
+      return [];
+    }
     return [
       { status: 'ready', count: row.files_total - row.files_finished - row.files_failed },
       { status: 'done', count: row.files_finished },

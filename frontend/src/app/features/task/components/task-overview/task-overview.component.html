@@ -4,12 +4,12 @@
   <div class="min-w-0 flex-1">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h1 class="title m-0">
-        Task <a class="task-link" [routerLink]="['/task/', data.jeditaskid]">#{{ data.jeditaskid }}</a>
+        Task <a class="" [routerLink]="['/task/', data.jeditaskid]">#{{ data.jeditaskid }}</a>
         @if (externalTaskUrl(); as url) {
         <a
-          aria-label="Open in ProdSys"
+          aria-label="Open in External System"
           class="ext-link"
-          matTooltip="Open in ProdSys"
+          matTooltip="Open in External System"
           rel="noopener"
           target="_blank"
           [href]="url">
@@ -18,9 +18,11 @@
         }
       </h1>
 
-      <app-badge mode="soft" [label]="data.superstatus || data.status" [status]="data.superstatus || data.status" />
-      @if (data.superstatus && data.superstatus !== data.status) {
-      <app-badge mode="text" [label]="'JEDI: ' + data.status" [status]="data.status" />
+      <app-badge mode="soft" [label]="data.status" [status]="data.status" />
+      @if (data.superstatus && data.superstatus !== data.status) { Superstatus<app-badge
+        mode="text"
+        [label]="data.superstatus"
+        [status]="data.superstatus" />
       } @if (identity().length) {
       <p class="identity m-0 flex flex-wrap items-center gap-x-2">
         @for (f of identity(); track f.key; let last = $last) {
@@ -49,9 +51,8 @@
   </div>
 </header>
 
-@if (showTimeline() || execution().length) {
-<section aria-label="Task timeline" class="pui-surface @container flex flex-col gap-2">
-  @if (showAlerts() && data.errordialog) {
+@if (showAlerts() && data.errordialog) {
+<section aria-label="Task error" class="pui-surface @container flex flex-col gap-2 my-1">
   <div class="alert" role="status">
     <mat-icon aria-hidden="true" class="alert-icon">warning</mat-icon>
     <div class="min-w-0 flex-1">
@@ -59,7 +60,9 @@
       <div class="alert-text" [innerHTML]="data.errordialog"></div>
     </div>
   </div>
-  }
+</section>
+} @if (showTimeline() || execution().length) {
+<section aria-label="Task timeline" class="pui-surface @container flex flex-col gap-2 my-1">
   <div class="flex flex-col gap-2 @lg:flex-row @lg:items-start">
     @if (showTimeline()) {
     <app-timeline class="min-w-0 flex-1" [points]="timeline()" [status]="data.status" />

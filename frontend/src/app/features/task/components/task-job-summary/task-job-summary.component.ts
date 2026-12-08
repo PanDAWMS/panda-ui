@@ -1,4 +1,14 @@
-import { Component, computed, input, InputSignal, output, OutputEmitterRef, Signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  input,
+  InputSignal,
+  model,
+  ModelSignal,
+  output,
+  OutputEmitterRef,
+  Signal,
+} from '@angular/core';
 import { TitleCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -10,14 +20,11 @@ import { ProgressBarSegmentedComponent } from '../../../../shared/components/pro
 import { StatusCount } from '../../../../shared/models/status.model';
 import { PluralizePipe } from '../../../../shared/pipes/pluralize';
 import { JobErrorCategorySummary } from '../../../job/job-error-category.model';
-import { JOB_STATES, JobCategory } from '../../../job/job.model';
+import { JobStatesRow } from '../../../job/job.model';
 import { JobSummaryMode, TaskJobSummary } from '../../task-job-summary.model';
-
-export type JobStatesRow = {
-  category: JobCategory;
-  total: number;
-  counts: StatusCount[];
-};
+import { orderByJobState } from '../../../job/utils/job-state-order';
+import { ErrorInlineComponent } from '../../../../shared/components/error-inline/error-inline.component';
+import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'app-task-job-summary',
@@ -26,9 +33,11 @@ export type JobStatesRow = {
     RouterLink,
     MatCardModule,
     MatExpansionModule,
+    MatIconModule,
     MatProgressBarModule,
     MatSlideToggleModule,
     BadgeComponent,
+    ErrorInlineComponent,
     ProgressBarSegmentedComponent,
     PluralizePipe,
   ],
@@ -39,12 +48,12 @@ export class TaskJobSummaryComponent {
   readonly summary: InputSignal<TaskJobSummary | null> = input<TaskJobSummary | null>(null);
   readonly isLoading: InputSignal<boolean> = input<boolean>(false);
   readonly error: InputSignal<Error | undefined> = input<Error | undefined>(undefined);
-  readonly mode: InputSignal<JobSummaryMode> = input<JobSummaryMode>('drop');
-  readonly modeChange: OutputEmitterRef<JobSummaryMode> = output<JobSummaryMode>();
+  readonly mode: ModelSignal<JobSummaryMode> = model<JobSummaryMode>('drop');
+  readonly retry = output<void>();
 
   readonly stateRows: Signal<JobStatesRow[]> = computed((): JobStatesRow[] =>
     (this.summary()?.states ?? []).map((row) => {
-      const counts = orderByJobState(row.counts);
+      const counts: StatusCount[] = orderByJobState(row.counts);
       return { category: row.category, total: counts.reduce((sum, c) => sum + c.count, 0), counts };
     }),
   );
@@ -53,17 +62,6 @@ export class TaskJobSummaryComponent {
   readonly nFailedJobs: Signal<number> = computed(() => this.errors().reduce((sum, e) => sum + e.count, 0));
 
   onAllAttemptsToggle(event: MatSlideToggleChange): void {
-    this.modeChange.emit(event.checked ? 'nodrop' : 'drop');
+    this.mode.set(event.checked ? 'nodrop' : 'drop');
   }
-}
-
-/** Status counts in the order of the job lifecycle; unknown statuses last, alphabetically */
-export function orderByJobState(counts: Record<string, number>): StatusCount[] {
-  const order = new Map<string, number>(JOB_STATES.map((state, i) => [state, i]));
-  return Object.entries(counts)
-    .map(([status, count]) => ({ status, count }))
-    .sort(
-      (a, b) =>
-        (order.get(a.status) ?? order.size) - (order.get(b.status) ?? order.size) || a.status.localeCompare(b.status),
-    );
 }

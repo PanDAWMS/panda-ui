@@ -2,7 +2,7 @@
 <div class="filter-toolbar flex flex-row gap-2 items-center" [formGroup]="filterForm">
   <!-- Time Selection Single Menu Chip -->
   <mat-chip-listbox aria-label="Time selection">
-    <mat-chip-option selected [matMenuTriggerFor]="timeMenu" #timeMenuTrigger="matMenuTrigger" class="time-chip">
+    <mat-chip-option #timeMenuTrigger="matMenuTrigger" class="time-chip" selected [matMenuTriggerFor]="timeMenu">
       <mat-icon matChipAvatar>schedule</mat-icon>
       <span>{{ timeLabel() }}</span>
       <mat-icon matChipTrailingIcon>arrow_drop_down</mat-icon>
@@ -17,8 +17,8 @@
         <div class="flex flex-col md:col-span-1 preset-button-list">
           @for (preset of quickPresets; track preset.value) {
           <button
-            mat-button
             class="w-full left"
+            mat-button
             [class.active]="activePreset === preset.value"
             (click)="selectPreset(preset.value, timeMenuTrigger)">
             {{ preset.label }}
@@ -34,10 +34,10 @@
             <mat-label>Hours</mat-label>
             <input
               matInput
+              min="1"
+              placeholder="e.g. 3"
               type="number"
               [formControl]="customHoursControl"
-              placeholder="e.g. 3"
-              min="1"
               [max]="config().time?.maxHoursAllowed ?? null"
               (keydown.enter)="applyCustomHours(timeMenuTrigger)" />
           </mat-form-field>
@@ -54,10 +54,10 @@
             <mat-label>Days</mat-label>
             <input
               matInput
+              min="1"
+              placeholder="e.g. 2"
               type="number"
               [formControl]="customDaysControl"
-              placeholder="e.g. 2"
-              min="1"
               [max]="config().time?.maxDaysAllowed ?? null"
               (keydown.enter)="applyCustomDays(timeMenuTrigger)" />
           </mat-form-field>
@@ -73,24 +73,24 @@
           <mat-form-field appearance="outline" class="date-range-field flex-1" subscriptSizing="dynamic">
             <mat-label>Select date range</mat-label>
             <mat-date-range-input
-              [rangePicker]="picker"
+              [max]="config().time?.maxDate ?? null"
               [min]="config().time?.minDate ?? null"
-              [max]="config().time?.maxDate ?? null">
+              [rangePicker]="picker">
               <input
-                matStartDate
                 formControlName="dateFrom"
+                matStartDate
                 placeholder="Start date"
                 (keydown.enter)="applyCustomRange(timeMenuTrigger)" />
               <input
-                matEndDate
                 formControlName="dateTo"
+                matEndDate
                 placeholder="End date"
                 (keydown.enter)="applyCustomRange(timeMenuTrigger)" />
             </mat-date-range-input>
             <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
             <mat-date-range-picker #picker></mat-date-range-picker>
           </mat-form-field>
-          <button mat-button color="primary" (click)="applyCustomRange(timeMenuTrigger)">Apply</button>
+          <button color="primary" mat-button (click)="applyCustomRange(timeMenuTrigger)">Apply</button>
         </div>
       </div>
     </div>
@@ -103,9 +103,9 @@
   @if (field.type === 'select') {
   <mat-chip-listbox [aria-label]="field.label">
     <mat-chip-option
-      [selected]="isFilterApplied(field.key)"
+      #chipMenuTrigger="matMenuTrigger"
       [matMenuTriggerFor]="selectMenu"
-      #chipMenuTrigger="matMenuTrigger">
+      [selected]="isFilterApplied(field.key)">
       @if (isFilterApplied(field.key)) {
       <mat-icon matChipAvatar>check</mat-icon>
       }
@@ -142,8 +142,8 @@
       </mat-form-field>
 
       <div class="flex justify-end gap-2">
-        <button mat-button color="error" (click)="clearSelectFilter(field.key)">Clear</button>
-        <button mat-button color="primary" (click)="applyFieldFilter(chipMenuTrigger)">Apply</button>
+        <button color="error" mat-button (click)="clearSelectFilter(field.key)">Clear</button>
+        <button color="primary" mat-button (click)="applyFieldFilter(chipMenuTrigger)">Apply</button>
       </div>
     </div>
   </mat-menu>
@@ -153,9 +153,9 @@
   @if (field.type === 'number') {
   <mat-chip-listbox [aria-label]="field.label">
     <mat-chip-option
-      [selected]="isFilterApplied(field.key)"
+      #chipMenuTrigger="matMenuTrigger"
       [matMenuTriggerFor]="numericMenu"
-      #chipMenuTrigger="matMenuTrigger">
+      [selected]="isFilterApplied(field.key)">
       <span>{{ getNumericChipLabel(field) }}</span>
       <button matChipRemove (click)="removeFilter(field.key, $event)">
         <mat-icon>cancel</mat-icon>
@@ -187,9 +187,9 @@
           matInput
           type="number"
           [formControlName]="field.key + '_val'"
-          [placeholder]="field.placeholder || 'Enter value'"
+          [max]="field.max ?? null"
           [min]="field.min ?? null"
-          [max]="field.max ?? null" />
+          [placeholder]="field.placeholder || 'Enter value'" />
       </mat-form-field>
       } @if (filterForm.get(field.key + '_op')?.value === 'between') {
       <div class="flex gap-2">
@@ -198,9 +198,9 @@
           <input
             #filterInput
             matInput
+            placeholder="Min"
             type="number"
             [formControlName]="field.key + '_min'"
-            placeholder="Min"
             [min]="field.min ?? null" />
         </mat-form-field>
 
@@ -209,9 +209,9 @@
           <input
             #filterInput
             matInput
+            placeholder="Max"
             type="number"
             [formControlName]="field.key + '_max'"
-            placeholder="Max"
             [max]="field.max ?? null" />
         </mat-form-field>
       </div>
@@ -219,7 +219,7 @@
 
       <div class="flex justify-end gap-1">
         <button mat-button (click)="clearNumericField(field.key)">Clear</button>
-        <button mat-raised-button color="primary" (click)="applyFieldFilter(chipMenuTrigger)">Apply</button>
+        <button color="primary" mat-raised-button (click)="applyFieldFilter(chipMenuTrigger)">Apply</button>
       </div>
     </div>
   </mat-menu>
@@ -229,9 +229,9 @@
   @if (field.type === 'text') {
   <mat-chip-listbox [aria-label]="field.label">
     <mat-chip-option
-      [selected]="isFilterApplied(field.key)"
+      #chipMenuTrigger="matMenuTrigger"
       [matMenuTriggerFor]="textMenu"
-      #chipMenuTrigger="matMenuTrigger">
+      [selected]="isFilterApplied(field.key)">
       <span>{{ getTextChipLabel(field) }}</span>
       <button matChipRemove (click)="removeFilter(field.key, $event)">
         <mat-icon>cancel</mat-icon>
@@ -248,6 +248,7 @@
         <mat-select [formControlName]="field.key + '_op'">
           <mat-option value="eq">equals</mat-option>
           <mat-option value="in">in</mat-option>
+          <mat-option value="nin">not in</mat-option>
           <mat-option value="wc">wildcard</mat-option>
         </mat-select>
       </mat-form-field>
@@ -258,14 +259,14 @@
           #filterInput
           matInput
           type="text"
+          [attr.maxlength]="field.maxLength ?? null"
           [formControlName]="field.key + '_val'"
-          [placeholder]="field.placeholder || 'Enter value'"
-          [attr.maxlength]="field.maxLength ?? null" />
+          [placeholder]="field.placeholder || 'Enter value'" />
       </mat-form-field>
 
       <div class="flex justify-end gap-1">
         <button mat-button (click)="clearTextField(field.key)">Clear</button>
-        <button mat-button color="primary" (click)="applyFieldFilter(chipMenuTrigger)">Apply</button>
+        <button color="primary" mat-button (click)="applyFieldFilter(chipMenuTrigger)">Apply</button>
       </div>
     </div>
   </mat-menu>
@@ -291,7 +292,7 @@
     <mat-icon class="reset">filter_alt_off</mat-icon>
   </button>
 
-  <button toolbar-actions mat-icon-button matTooltip="Refresh" aria-label="Refresh" (click)="emitFilters()">
+  <button aria-label="Refresh" mat-icon-button matTooltip="Refresh" toolbar-actions (click)="emitFilters()">
     <mat-icon class="refresh">refresh</mat-icon>
   </button>
 </div>

@@ -1,5 +1,30 @@
+@use '@angular/material' as mat;
+
+.errors {
+  border-left: 4px solid var(--mat-sys-error);
+  padding-left: 0.5rem;
+
+  .errors-title {
+    color: var(--mat-sys-error);
+  }
+
+  @include mat.expansion-overrides(
+    (
+      header-description-color: var(--mat-sys-on-surface-variant),
+      header-hover-state-layer-color: color-mix(in srgb, var(--mat-sys-error-container) 50%, transparent),
+      header-focus-state-layer-color: var(--mat-sys-error-container),
+    )
+  );
+}
+
+.errors-icon {
+  --app-icon-size: 1.125em;
+  color: var(--mat-sys-error);
+}
+
 .secondary-text {
   color: var(--mat-sys-on-surface-variant);
+  font-size: var(--mat-sys-label-small-size);
 }
 
 .error-codes {

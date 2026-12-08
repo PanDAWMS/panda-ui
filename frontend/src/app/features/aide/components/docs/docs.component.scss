@@ -3,7 +3,7 @@
 :host {
   @include mat.expansion-overrides(
     (
-      container-shape: 0,
+      container-shape: var(--app-shape-no),
       container-background-color: var(--mat-sys-secondary-container),
     )
   );
@@ -16,8 +16,8 @@
       background-color: var(--mat-sys-surface-container-lowest);
 
       .docs-topic-title {
-        font-size: var(--mat-sys-title-medium-size);
-        font-weight: var(--mat-sys-title-medium-weight);
+        font-size: var(--mat-sys-title-small-size);
+        font-weight: var(--mat-sys-title-small-weight);
         padding: 0 0 0.5rem 0;
       }
       .docs-topic-content {

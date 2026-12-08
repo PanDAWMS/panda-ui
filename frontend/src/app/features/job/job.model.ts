@@ -1,4 +1,5 @@
 import { StackHistogram } from '../../shared/models/histogram.model';
+import { StatusCount } from '../../shared/models/status.model';
 
 export interface Job {
   pandaid: number;
@@ -45,6 +46,12 @@ export type JobScoutType = (typeof JOB_SCOUT_TYPES)[number];
 export type JobCategoryStates = {
   category: JobCategory;
   counts: Record<string, number>;
+};
+
+export type JobStatesRow = {
+  category: JobCategory;
+  total: number;
+  counts: StatusCount[];
 };
 
 export type JobResources = {

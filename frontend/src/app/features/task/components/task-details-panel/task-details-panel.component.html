@@ -1,17 +1,34 @@
-<div class="flex flex-col h-full p-2">
-  @if ( !isTaskLoading() && taskDetails(); as currentTaskDetails) {
-  <div class="flex justify-between items-center pb-1 border-b mb-2">
-    <div>
-      <h2 class="text-lg font-bold">Task Details:</h2>
-    </div>
+<section aria-labelledby="task-details-title" class="flex h-full flex-col p-2">
+  <header class="mb-2 flex items-center justify-between border-b pb-1">
+    <h2 class="m-0 text-lg font-bold" id="task-details-title">Details:</h2>
     @if (closable()) {
-    <button mat-icon-button type="button" (click)="onClose()">
-      <mat-icon>close</mat-icon>
+    <button aria-label="Close task details" mat-icon-button type="button" (click)="onClose()">
+      <mat-icon aria-hidden="true">close</mat-icon>
     </button>
     }
+  </header>
+
+  <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
+    <!-- Task -->
+    @if (taskLoadingError(); as err) {
+    <app-error-inline [context]="'Could not load task ' + id()" [error]="err" (retry)="taskResource.reload()" />
+    } @else if (isTaskLoading()) {
+    <div class="flex justify-center p-6">
+      <mat-spinner aria-label="Loading task" diameter="32" />
+    </div>
+    } @else if (taskDetails(); as task) {
+    <app-task-overview [task]="task" />
+    }
+
+    <!-- Datasets: only once the task itself is fine -->
+    @if (!taskLoadingError()) { @if (datasetsLoadingError(); as err) {
+    <app-error-inline context="Could not load datasets" [error]="err" (retry)="datasetsResource.reload()" />
+    } @else if (isDatasetsLoading()) {
+    <div class="flex justify-center p-4">
+      <mat-spinner aria-label="Loading datasets" diameter="24" />
+    </div>
+    } @else if (taskDetails()) {
+    <app-dataset-summary [datasets]="datasets()" [isInputContainer]="isInputContainer()" [isTask]="true" />
+    } }
   </div>
-  <app-task-overview [task]="currentTaskDetails" />
-  } @if ( !isDatasetsLoading() && datasets(); as currentTaskDatasetList) {
-  <app-dataset-summary [datasets]="currentTaskDatasetList" [isTask]="true" [isInputContainer]="isInputContainer()" />
-  }
-</div>
+</section>
