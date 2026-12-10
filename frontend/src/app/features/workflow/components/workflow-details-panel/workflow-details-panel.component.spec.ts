@@ -145,7 +145,7 @@ describe('WorkflowDetailsPanelComponent', () => {
       // total (100) - failed (5) - finished (80) - missing (5) - waiting (5) = 5
       const files = component.fileSummary();
       expect(files).toEqual([
-        { status: 'pending', count: 5 },
+        { status: 'ready', count: 5 },
         { status: 'finished', count: 80 },
         { status: 'failed', count: 5 },
         { status: 'missing', count: 5 },

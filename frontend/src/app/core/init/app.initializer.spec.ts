@@ -1,116 +1,97 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient, withXhr } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { appInitializer, resetInitializedForTesting } from './app.initializer';
+import { appInitializer } from './app.initializer';
 import { AppConfigService } from '../services/app-config.service';
 import { AuthService } from '../services/auth.service';
-import { AppConfig } from '../../shared/models/app-config.model';
-import { UserProfile } from '../../shared/models/user.model';
+import { VersionService } from '../services/version.service';
 import { environment } from '../../../environments/environment';
 
+// URLs as the initializer requests them (relative, resolved against <base href>)
+const CONFIG_URL = 'assets/app-config.json';
+const VERSION_URL = 'assets/version.json';
+
 describe('appInitializer', () => {
+  const originalProduction = environment.production;
+  let authService: { init: ReturnType<typeof vi.fn> };
   let configService: AppConfigService;
-  let authService: { init: ReturnType<typeof vi.fn>; userSubject: { value: any } };
+  let versionService: VersionService;
   let httpMock: HttpTestingController;
 
-  beforeEach(() => {
-    resetInitializedForTesting();
+  const run = (): Promise<void> => TestBed.runInInjectionContext(() => appInitializer());
 
-    authService = {
-      init: vi.fn(),
-      userSubject: { value: null },
-    };
+  beforeEach(() => {
+    authService = { init: vi.fn().mockResolvedValue(null) };
 
     TestBed.configureTestingModule({
       providers: [
-        AppConfigService,
         { provide: AuthService, useValue: authService },
-        provideHttpClient(withXhr()),
+        // the initializer builds its own HttpClient on HttpBackend, which the testing backend replaces
+        provideHttpClient(),
         provideHttpClientTesting(),
       ],
     });
 
     configService = TestBed.inject(AppConfigService);
+    versionService = TestBed.inject(VersionService);
     httpMock = TestBed.inject(HttpTestingController);
-
-    // handle the version.json request if it's fired on service init
-    const versionReq = httpMock.match('/assets/version.json');
-    if (versionReq.length > 0) {
-      versionReq.forEach((req) => req.flush({ version: '0.0.0' }));
-    }
   });
 
   afterEach(() => {
     httpMock.verify();
+    environment.production = originalProduction;
   });
 
-  it('loads runtime config and initializes auth (production)', async () => {
+  it('production: loads runtime config and version, then initializes auth', async () => {
     environment.production = true;
 
-    const mockConfig: AppConfig = {
-      apiUrl: 'https://mock-api.local/api',
-      logLevel: 'WARN',
-      production: true,
-      vo: '',
-      installedApps: ['all'],
-    };
+    const done = run();
+    // both asset requests are fired before the first await
+    httpMock.expectOne(CONFIG_URL).flush({ apiUrl: 'https://mock-api.local/api/v1', vo: 'ATLAS' });
+    httpMock.expectOne(VERSION_URL).flush({ version: '1.2.3' });
 
-    const mockUser: UserProfile = {
-      username: 'test_user',
-      first_name: 'Test',
-      last_name: 'User',
-      initials: 'TU',
-      email: 'test@example.com',
-      permissions: [],
-      groups: [],
-    };
-    authService.init.mockResolvedValue(mockUser);
-
-    const promise = TestBed.runInInjectionContext(() => appInitializer());
-
-    // Handle the background version.json call first
-    const versionReqs = httpMock.match('/assets/version.json');
-    versionReqs.forEach((req) => req.flush({ version: '0.0.0' }));
-
-    const configReqs = httpMock.match('/assets/app-config.json');
-    if (configReqs.length > 0) {
-      configReqs[0].flush(mockConfig);
-    } else {
-      console.warn('The initializer returned early and did not request app-config.json');
-    }
-
-    const user = await promise;
-    expect(user).toEqual(mockUser);
+    await expect(done).resolves.toBeUndefined();
+    expect(configService.apiUrl).toBe('https://mock-api.local/api/v1');
+    expect(configService.get('vo')).toBe('ATLAS');
+    expect(versionService.version()).toBe('1.2.3');
     expect(authService.init).toHaveBeenCalledTimes(1);
-
-    // Optional: verify config was applied
-    expect((configService as any).config).toEqual(mockConfig);
   });
 
-  it('skips config load in development mode', async () => {
+  it('development: skips runtime config and keeps environment defaults', async () => {
     environment.production = false;
 
-    const mockUser: UserProfile = {
-      username: 'dev_user',
-      first_name: 'Dev',
-      last_name: 'User',
-      initials: 'DU',
-      email: 'dev@example.com',
-      permissions: [],
-      groups: [],
-    };
-    authService.init.mockResolvedValue(mockUser);
+    const done = run();
+    httpMock.expectNone(CONFIG_URL);
+    httpMock.expectOne(VERSION_URL).flush({ version: '1.2.3' });
 
-    const promise = TestBed.runInInjectionContext(() => appInitializer());
-    // handle the unexpected version.json request that's firing automatically
-    httpMock.match('/assets/version.json').forEach((req) => req.flush({ version: '0.0.0' }));
-    // verify that the app-config.json was NOT called
-    httpMock.expectNone('/assets/app-config.json');
+    await done;
+    expect(configService.apiUrl).toBe(environment.apiUrl);
+    expect(authService.init).toHaveBeenCalledTimes(1);
+  });
 
-    const user = await promise;
-    expect(user).toEqual(mockUser);
+  it('keeps defaults when config and version cannot be loaded or are malformed', async () => {
+    environment.production = true;
+
+    const done = run();
+    httpMock.expectOne(CONFIG_URL).flush('not found', { status: 404, statusText: 'Not Found' });
+    httpMock.expectOne(VERSION_URL).flush({ version: 42 });
+
+    await expect(done).resolves.toBeUndefined();
+    expect(configService.apiUrl).toBe(environment.apiUrl);
+    expect(versionService.version()).toBe('dev');
+    expect(authService.init).toHaveBeenCalledTimes(1);
+  });
+
+  it('never rejects when the session check fails, so bootstrap still completes', async () => {
+    environment.production = false;
+    authService.init.mockRejectedValue(new Error('network down'));
+
+    const done = run();
+    httpMock.expectOne(VERSION_URL).flush({ version: '1.2.3' });
+
+    await expect(done).resolves.toBeUndefined();
     expect(authService.init).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,25 +1,80 @@
-@if (task(); as data) {
-  <div class="flex justify-between items-center pb-1 mb-2">
-    <div>
-      <h2 class="text-lg font-bold">
-        Task <a [routerLink]="['/task/', data.jeditaskid]">#{{ data.jeditaskid }}</a> -
-        <span [ngClass]="'status-' + data.status">{{ data.status || '—' }}</span>
-      </h2>
-      <p class="text-sm">{{ data.taskname | breakAt: '.' }}</p>
+@let data = task();
+
+<header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
+  <div class="min-w-0 flex-1">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h1 class="title m-0">
+        Task <a class="" [routerLink]="['/task/', data.jeditaskid]">#{{ data.jeditaskid }}</a>
+        @if (externalTaskUrl(); as url) {
+        <a
+          aria-label="Open in External System"
+          class="ext-link"
+          matTooltip="Open in External System"
+          rel="noopener"
+          target="_blank"
+          [href]="url">
+          <mat-icon inline>open_in_new</mat-icon>
+        </a>
+        }
+      </h1>
+
+      <app-badge mode="soft" [label]="data.status" [status]="data.status" />
+      @if (data.superstatus && data.superstatus !== data.status) { Superstatus<app-badge
+        mode="text"
+        [label]="data.superstatus"
+        [status]="data.superstatus" />
+      } @if (identity().length) {
+      <p class="identity m-0 flex flex-wrap items-center gap-x-2">
+        @for (f of identity(); track f.key; let last = $last) {
+        <span [matTooltip]="f.tooltip ?? ''" [matTooltipDisabled]="!f.tooltip">
+          @if (f.label) { {{ f.label }} } @if (f.url && !f.external) {
+          <a
+            class="identity-value identity-link"
+            [queryParams]="queryParams(f.url)"
+            [routerLink]="f.url.split('?')[0]"
+            >{{ f.text }}</a
+          >
+          } @else if (f.url) {
+          <a class="identity-value identity-link" rel="noopener" target="_blank" [href]="f.url">{{ f.text }}</a>
+          } @else {
+          <span class="identity-value">{{ f.text }}</span>
+          }
+        </span>
+        @if (!last) { <span aria-hidden="true">·</span> } }
+      </p>
+      }
     </div>
+  </div>
+
+  <div *appIfInstalled="'notification'" class="flex items-center gap-2">
     <app-notification-subscribe-toggle [jeditaskid]="data.jeditaskid" />
   </div>
+</header>
 
-  <div class="flex-1 overflow-y-auto space-y-1">
-    <div class="flex items-center gap-2">
-      <span class="font-medium">Created:</span>
-      <span>{{ (data.creationdate | date: 'yyyy-MM-dd HH:mm') ?? '---' }}</span>
-
-      <span class="font-medium">Started:</span>
-      <span>{{ (data.starttime | date: 'yyyy-MM-dd HH:mm') ?? '---' }}</span>
-
-      <span class="font-medium">Ended:</span>
-      <span>{{ (data.endtime | date: 'yyyy-MM-dd HH:mm') ?? '---' }}</span>
+@if (showAlerts() && data.errordialog) {
+<section aria-label="Task error" class="pui-surface @container flex flex-col gap-2 my-1">
+  <div class="alert" role="status">
+    <mat-icon aria-hidden="true" class="alert-icon">warning</mat-icon>
+    <div class="min-w-0 flex-1">
+      <div class="alert-title">Logged status</div>
+      <div class="alert-text" [innerHTML]="data.errordialog"></div>
     </div>
   </div>
+</section>
+} @if (showTimeline() || execution().length) {
+<section aria-label="Task timeline" class="pui-surface @container flex flex-col gap-2 my-1">
+  <div class="flex flex-col gap-2 @lg:flex-row @lg:items-start">
+    @if (showTimeline()) {
+    <app-timeline class="min-w-0 flex-1" [points]="timeline()" [status]="data.status" />
+    } @if (execution().length) {
+    <dl
+      class="execution m-0 grid flex-none grid-cols-[auto_auto] content-start gap-x-2 gap-y-0 @lg:border-l @lg:pl-2 @4xl:basis-1/2 @4xl:grid-cols-[repeat(2,auto_1fr)] @7xl:basis-3/5 @7xl:grid-cols-[repeat(3,auto_1fr)]">
+      @for (f of execution(); track f.key) {
+      <dt class="exec-label" [matTooltip]="f.tooltip ?? ''" [matTooltipDisabled]="!f.tooltip">{{ f.label }}</dt>
+      <dd class="exec-value m-0 text-right @4xl:text-left @4xl:pr-4">{{ f.text }}</dd>
+      }
+    </dl>
+    }
+  </div>
+</section>
 }

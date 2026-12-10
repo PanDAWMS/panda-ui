@@ -1,0 +1,88 @@
+@use '@angular/material' as mat;
+
+.errors {
+  border-left: 4px solid var(--mat-sys-error);
+  padding-left: 0.5rem;
+
+  .errors-title {
+    color: var(--mat-sys-error);
+  }
+
+  .mat-expansion-panel {
+    box-shadow: none;
+
+    &:not(:last-child) {
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+    }
+  }
+  .mat-expanded .mat-expansion-panel-header {
+    background-color: color-mix(in srgb, var(--mat-sys-error-container) 50%, transparent);
+  }
+
+  @include mat.expansion-overrides(
+    (
+      header-description-color: var(--mat-sys-on-surface-variant),
+      header-hover-state-layer-color: color-mix(in srgb, var(--mat-sys-error-container) 50%, transparent),
+      header-focus-state-layer-color: var(--mat-sys-error-container),
+    )
+  );
+}
+
+.errors-icon {
+  --app-icon-size: 1.125em;
+  color: var(--mat-sys-error);
+}
+
+.error-desc {
+  font-size: var(--mat-sys-label-small-size);
+  line-height: var(--mat-sys-label-small-size);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.secondary-text {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: var(--mat-sys-label-small-size);
+}
+
+.error-codes {
+  border-collapse: collapse;
+
+  th {
+    font-weight: 500;
+    text-align: left;
+    color: var(--mat-sys-on-surface-variant);
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    padding: 0.25rem 0.375rem;
+  }
+
+  td {
+    vertical-align: top;
+    padding: 0.25rem 0.375rem;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+    a {
+      text-decoration-line: underline;
+      text-decoration-style: dotted;
+
+      &:hover {
+        color: var(--mat-sys-error);
+        text-decoration-style: solid;
+        text-decoration-color: var(--mat-sys-error);
+      }
+    }
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  // long diagnostics are clamped to a few lines, the full text is still in the DOM for copy and screen readers
+  .diagnostics {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+}

@@ -10,7 +10,8 @@ import {
   WritableSignal,
 } from '@angular/core';
 import { BadgeComponent } from '../../../../shared/components/badge/badge.component';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
+import { UtcDatePipe } from '../../../../shared/pipes/utc-date.pipe';
 import { DurationPipe } from '../../../../shared/pipes/duration.pipe';
 import { FilterToolbarComponent } from '../../../search/components/filter-toolbar/filter-toolbar.component';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
@@ -31,6 +32,7 @@ import { TASK_STATUS_OPTIONS, TASK_TYPE_OPTIONS, TaskItem } from '../../task.mod
 import { DOCS_TASK } from '../../task.docs';
 import { map } from 'rxjs/operators';
 import { BreakAtPipe } from '../../../../shared/pipes/breakAt.pipe';
+import { cleanParams, withDefaultTimeRange } from '../../../search/search.utils';
 
 @Component({
   selector: 'app-task-list',
@@ -48,6 +50,7 @@ import { BreakAtPipe } from '../../../../shared/pipes/breakAt.pipe';
     RouterOutlet,
     RouterLink,
     BreakAtPipe,
+    UtcDatePipe,
   ],
   templateUrl: './task-list.component.html',
   styleUrl: './task-list.component.scss',
@@ -59,18 +62,18 @@ export class TaskListComponent implements OnInit, AfterViewInit {
   private route: ActivatedRoute = inject(ActivatedRoute);
   private taskService: TaskService = inject(TaskService);
 
-  isLoading: WritableSignal<boolean> = signal<boolean>(true);
+  readonly isLoading: WritableSignal<boolean> = signal<boolean>(true);
 
   protected readonly Math: Math = Math;
 
-  idParamName: string = 'jeditaskid';
+  idParamName = 'jeditaskid';
   displayedColumns: string[] = ['task', 'username', 'status', 'files', 'progress', 'created', 'duration'];
   dataSource: MatTableDataSource<TaskItem> = new MatTableDataSource<TaskItem>();
-  totalCount: number = 0;
-  pageSize: number = 20;
-  pageIndex: number = 0;
+  totalCount = 0;
+  pageSize = 20;
+  pageIndex = 0;
 
-  currentSort: string = `-${this.idParamName}`;
+  currentSort = `-${this.idParamName}`;
 
   // Filter config
   filterConfig: FilterToolbarConfig = {
@@ -106,6 +109,30 @@ export class TaskListComponent implements OnInit, AfterViewInit {
         type: 'text',
         maxLength: 64,
       },
+      {
+        key: 'reqid',
+        label: 'Request ID',
+        type: 'number',
+      },
+      {
+        key: 'processingtype',
+        label: 'Proc',
+        type: 'text',
+        maxLength: 128,
+      },
+      {
+        key: 'gshare',
+        label: 'Global Share',
+        type: 'select',
+        maxLength: 64,
+        multiple: true,
+      },
+      {
+        key: 'workinggroup',
+        label: 'Group',
+        type: 'text',
+        maxLength: 64,
+      },
     ],
   };
   currentFilterParams: FilterParams = {};
@@ -123,7 +150,7 @@ export class TaskListComponent implements OnInit, AfterViewInit {
   );
 
   // activeTaskId signal
-  activeTaskId: Signal<number | null> = computed((): number | null => {
+  readonly activeTaskId: Signal<number | null> = computed((): number | null => {
     this.currentUrl();
     const childRoute = this.route.firstChild;
     const id = childRoute?.snapshot.paramMap.get('id');
@@ -131,17 +158,18 @@ export class TaskListComponent implements OnInit, AfterViewInit {
   });
 
   // Drawer opens automatically when child route /workflows/:id is active
-  isDrawerOpen: Signal<boolean> = computed((): boolean => {
+  readonly isDrawerOpen: Signal<boolean> = computed((): boolean => {
     this.currentUrl(); // Trigger reactivity on navigation change
     return this.route.firstChild !== null;
   });
 
   ngOnInit(): void {
     this.docsService.setPageContext(DOCS_TASK);
-    // react to changes in URL from outside (direct link from top bar)
+    // URL is the single source of truth for filters: the filter toolbar writes them to the URL,
+    // and direct links / back-forward navigation land here too
     this.route.queryParams.subscribe((params) => {
       const { page, page_size, ordering, ...filters } = params;
-      this.currentFilterParams = filters as FilterParams;
+      this.currentFilterParams = withDefaultTimeRange(filters as FilterParams, this.filterConfig.time);
       // Reset pagination when filters change
       this.pageIndex = 0;
       if (this.paginator) {
@@ -161,22 +189,11 @@ export class TaskListComponent implements OnInit, AfterViewInit {
     }
   }
 
-  private cleanParams(params: FilterParams): Record<string, any> {
-    const cleaned: Record<string, any> = {};
-    if (!params) return cleaned;
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== null && value !== undefined && value !== '') {
-        cleaned[key] = value;
-      }
-    });
-    return cleaned;
-  }
-
   loadData(): void {
     this.isLoading.set(true);
 
     // build query params for an API call
-    const activeFilters = this.cleanParams(this.currentFilterParams);
+    const activeFilters = cleanParams(this.currentFilterParams);
     const queryParams = {
       page: this.pageIndex + 1,
       page_size: this.pageSize,
@@ -209,12 +226,15 @@ export class TaskListComponent implements OnInit, AfterViewInit {
 
   // Row click navigates to child route /workflows/panel/:id
   onRowClick(workflow: TaskItem): void {
-    this.router.navigate(['panel', workflow.jeditaskid], { relativeTo: this.route, queryParamsHandling: 'preserve' });
+    void this.router.navigate(['panel', workflow.jeditaskid], {
+      relativeTo: this.route,
+      queryParamsHandling: 'preserve',
+    });
   }
 
   // Closing drawer navigates back to base route /workflows
   closeDetails(): void {
-    this.router.navigate(['/tasks'], { queryParamsHandling: 'preserve' });
+    void this.router.navigate(['/tasks'], { queryParamsHandling: 'preserve' });
   }
 
   onDrawerClosed(): void {
@@ -222,21 +242,14 @@ export class TaskListComponent implements OnInit, AfterViewInit {
   }
 
   getFileStatusCounts(row: TaskItem): StatusCount[] {
-    if (!row.files_total) return [];
+    if (!row.files_total) {
+      return [];
+    }
     return [
       { status: 'ready', count: row.files_total - row.files_finished - row.files_failed },
       { status: 'done', count: row.files_finished },
       { status: 'failed', count: row.files_failed },
     ];
-  }
-
-  onApplyFilters(params: FilterParams): void {
-    this.currentFilterParams = params;
-    this.pageIndex = 0;
-    if (this.paginator) {
-      this.paginator.pageIndex = this.pageIndex;
-    }
-    this.loadData();
   }
 
   private handleSortChange(sortState: Sort): void {

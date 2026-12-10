@@ -1,5 +1,6 @@
 import { Component, inject, input, output, computed, Signal, InputSignal, OutputEmitterRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { UtcDatePipe } from '../../../../shared/pipes/utc-date.pipe';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -16,6 +17,7 @@ import { Router } from '@angular/router';
   selector: 'app-workflow-details-panel',
   imports: [
     CommonModule,
+    UtcDatePipe,
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,

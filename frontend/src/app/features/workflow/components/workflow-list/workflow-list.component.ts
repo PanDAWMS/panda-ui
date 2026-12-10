@@ -10,6 +10,7 @@ import {
   WritableSignal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { UtcDatePipe } from '../../../../shared/pipes/utc-date.pipe';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatDrawer, MatSidenavModule } from '@angular/material/sidenav';
@@ -27,9 +28,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, finalize } from 'rxjs';
 import { PageContext } from '../../../../shared/models/page-context.model';
 import { DocsService } from '../../../aide/components/docs/docs.service';
-import { FilterParams, FilterToolbarConfig, FilterType } from '../../../search/search.model';
+import { FilterParams, FilterToolbarConfig } from '../../../search/search.model';
 import { FilterToolbarComponent } from '../../../search/components/filter-toolbar/filter-toolbar.component';
-import { MultiselectOption } from '../../../../shared/models/option.model';
+import { cleanParams, withDefaultTimeRange } from '../../../search/search.utils';
 
 const DOCS_WORKFLOW: PageContext = {
   pageTitle: 'PanDA Native Workflow',
@@ -77,6 +78,7 @@ const DOCS_WORKFLOW: PageContext = {
     FilterToolbarComponent,
     ProgressBarSegmentedComponent,
     RouterOutlet,
+    UtcDatePipe,
   ],
   templateUrl: './workflow-list.component.html',
   styleUrls: ['./workflow-list.component.scss'],
@@ -149,8 +151,19 @@ export class WorkflowListComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.docsService.setPageContext(DOCS_WORKFLOW);
-
-    this.loadWorkflows();
+    // URL is the single source of truth for filters: the filter toolbar writes them to the URL,
+    // and direct links / back-forward navigation land here too
+    this.route.queryParams.subscribe((params) => {
+      const { page, page_size, ordering, ...filters } = params;
+      this.currentFilterParams = withDefaultTimeRange(filters as FilterParams, this.filterConfig.time);
+      // Reset pagination when filters change
+      this.pageIndex = 0;
+      if (this.paginator) {
+        this.paginator.pageIndex = 0;
+      }
+      this.currentSort = ordering ?? '-workflow_id';
+      this.loadWorkflows();
+    });
   }
 
   ngAfterViewInit(): void {
@@ -161,22 +174,11 @@ export class WorkflowListComponent implements OnInit, AfterViewInit {
     }
   }
 
-  private cleanParams(params: FilterParams): Record<string, any> {
-    const cleaned: Record<string, any> = {};
-    if (!params) return cleaned;
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== null && value !== undefined && value !== '') {
-        cleaned[key] = value;
-      }
-    });
-    return cleaned;
-  }
-
   loadWorkflows(): void {
     this.isWorkflowsLoading.set(true);
 
     // build query params for an API call
-    const activeFilters = this.cleanParams(this.currentFilterParams);
+    const activeFilters = cleanParams(this.currentFilterParams);
     const queryParams = {
       page: this.pageIndex + 1,
       page_size: this.pageSize,
@@ -225,15 +227,6 @@ export class WorkflowListComponent implements OnInit, AfterViewInit {
       { status: 'done', count: row.completed_steps },
       { status: 'failed', count: row.failed_steps },
     ];
-  }
-
-  onApplyFilters(params: FilterParams): void {
-    this.currentFilterParams = params;
-    this.pageIndex = 0;
-    if (this.paginator) {
-      this.paginator.pageIndex = this.pageIndex;
-    }
-    this.loadWorkflows();
   }
 
   private handleSortChange(sortState: Sort): void {

@@ -27,23 +27,23 @@ export const COMPARISON_OPERATOR_LABELS: Record<ComparisonOperator, string> = {
   wc: 'like',
 };
 
-export interface TimeFilterParams {
+export type TimeFilterParams = {
   hours?: number | null;
   days?: number | null;
   date_from?: string | null;
   date_to?: string | null;
-}
+};
 
-export interface TimeFilterConfig {
+export type TimeFilterConfig = {
   defaultPreset?: QuickTimePreset;
   enabled?: boolean;
   maxDaysAllowed?: number;
   maxHoursAllowed?: number;
   minDate?: Date;
   maxDate?: Date;
-}
+};
 
-export interface FilterFieldConfig {
+export type FilterFieldConfig = {
   key: string;
   label: string;
   type: FilterType;
@@ -54,19 +54,19 @@ export interface FilterFieldConfig {
   max?: number;
   maxLength?: number;
   multiple?: boolean;
-}
+};
 
-export interface FilterToolbarConfig {
+export type FilterToolbarConfig = {
   fields: FilterFieldConfig[];
   time: TimeFilterConfig;
-}
+};
 
-export interface FilterParams extends TimeFilterParams {
+export type FilterParams = {
   [key: string]: string | number | null | undefined;
-}
+} & TimeFilterParams;
 
-export interface OmniResult {
+export type OmniResult = {
   title: string;
   type: 'task' | 'dataset' | 'job' | 'workflow';
   id: string;
-}
+};

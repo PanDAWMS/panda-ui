@@ -1,20 +1,24 @@
 <div class="min-w-0 detail-container">
   <div class="text-xs detail-label">
-    <span [matTooltip]="tooltip() ?? ''" [matTooltipDisabled]="!tooltip()" matTooltipPosition="above">{{
-      label()
-    }}</span>
+    <span
+      [matTooltip]="tooltip() ?? ''"
+      [matTooltipDisabled]="!tooltip()"
+      matTooltipPosition="above"
+      [attr.tabindex]="tooltip() ? 0 : null"
+      >{{ label() }}</span
+    >
   </div>
   @if (link(); as url) {
   <a [href]="url" [class]="className()">
-    {{ value() ?? '—' }}
+    {{ display() ?? '—' }}
   </a>
   } @else {
   <span class="detail-value" [class]="className()">
-    @if (isNonEmptyString(value())) {
-    {{ value() | breakAt: '.,/-' }}
+    @if (display(); as text) { @if (breakable()) {
+    {{ text | breakAt: '.,/-' }}
     } @else {
-    {{ (value() ?? '') || '—' }}
-    }
+    {{ text }}
+    } } @else { — }
   </span>
   }
 </div>

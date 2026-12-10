@@ -68,12 +68,14 @@ export class ChatStreamService {
               this.handleStreamEvent(this.currentAssistantMessageId, event);
             }
 
-            if (event.type === 'done') {
+            if (event.type === 'done' || event.type === 'error') {
               this.isGenerating.set(false);
             }
           },
           error: (err) => {
             this.log.error('[WebSocket Error]:', err);
+            // drop the dead subscription so the next message opens and listens to a fresh socket
+            this.resetConnection();
 
             if (this.currentAssistantMessageId) {
               this.patchAssistantMessage(this.currentAssistantMessageId, (msg) => ({
@@ -83,6 +85,18 @@ export class ChatStreamService {
               }));
             }
 
+            this.isGenerating.set(false);
+          },
+          complete: () => {
+            this.log.debug('WebSocket stream completed');
+            this.resetConnection();
+            if (this.isGenerating() && this.currentAssistantMessageId) {
+              this.patchAssistantMessage(this.currentAssistantMessageId, (msg) => ({
+                ...msg,
+                statusText: undefined,
+                content: msg.content + '\n[Error: connection closed before the answer finished]',
+              }));
+            }
             this.isGenerating.set(false);
           },
         });
@@ -95,6 +109,7 @@ export class ChatStreamService {
       });
     } catch (err) {
       this.log.error('[WebSocket setup failed]:', err);
+      this.resetConnection();
       this.patchAssistantMessage(assistantMsgId, (msg) => ({
         ...msg,
         statusText: undefined,
@@ -133,10 +148,23 @@ export class ChatStreamService {
         case 'done':
           return { ...msg, statusText: undefined };
 
+        case 'error':
+          return {
+            ...msg,
+            statusText: undefined,
+            content: msg.content + `\n[Error: ${event.content || 'generation failed'}]`,
+          };
+
         default:
           return msg;
       }
     });
+  }
+
+  private resetConnection(): void {
+    this.wsSubscription?.unsubscribe();
+    this.wsSubscription = undefined;
+    this.chatSocket.disconnect();
   }
 
   private patchAssistantMessage(id: string, updateFn: (msg: ChatMessage) => ChatMessage): void {

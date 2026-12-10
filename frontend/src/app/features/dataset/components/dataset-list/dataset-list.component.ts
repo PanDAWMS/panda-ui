@@ -4,7 +4,9 @@ import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { BreakAtPipe } from '../../../../shared/pipes/breakAt.pipe';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
+import { UtcDatePipe } from '../../../../shared/pipes/utc-date.pipe';
+import { parseUtc } from '../../../../shared/utils/format-date';
 import { RouterLink } from '@angular/router';
 import { ProgressBarSegmentedComponent } from '../../../../shared/components/progress-bar-segmented/progress-bar-segmented.component';
 import { StatusCount } from '../../../../shared/models/status.model';
@@ -16,7 +18,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
   imports: [
     CommonModule,
     BreakAtPipe,
-    DatePipe,
+    UtcDatePipe,
     MatPaginator,
     RouterLink,
     ProgressBarSegmentedComponent,
@@ -66,7 +68,7 @@ export class DatasetListComponent {
     this.dataSource.sortingDataAccessor = (item, property) => {
       switch (property) {
         case 'creationtime':
-          return new Date(item.creationtime).getTime();
+          return parseUtc(item.creationtime) ?? 0;
         case 'type': {
           const typeOrder: Record<string, number> = {
             input: 1,

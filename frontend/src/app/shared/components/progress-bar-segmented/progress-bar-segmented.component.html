@@ -7,12 +7,22 @@
     @if (total() > 0) { @for (item of countsToShow(); track item.status) {
     <div
       class="progress-segment"
-      [style.width.%]="(item.count / total()) * 100"
+      matTooltipPosition="above"
+      [matTooltip]="item.status + ': ' + item.count"
       [style.background-color]="`var(--status-${item.status}-color)`"
-      [title]="item.status + ': ' + item.count"></div>
+      [style.width.%]="(item.count / total()) * 100"></div>
     } }
   </div>
 
+  <!-- Pct value inline -->
+  @if (showPct() && total() > 0) {
+  <div class="badges-container">
+    <app-badge [label]="pctFinishedLabel()" [mode]="'text'" />
+    @if (pctFailed()) {
+    <app-badge [label]="pctFailedLabel() + ' failed'" [mode]="'text'" [status]="'failed'" />
+    }
+  </div>
+  }
   <!-- Status Badges Inline -->
   @if (showLegend()) {
   <div class="badges-container">

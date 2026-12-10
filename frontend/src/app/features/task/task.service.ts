@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { TaskItem, TaskItemDetail, TaskQueryParams } from './task.model';
 import { PaginatedResponse } from '../../shared/models/pagination.model';
 import { DatasetItem } from '../dataset/dataset.model';
+import { JobSummaryMode, TaskJobSummary } from './task-job-summary.model';
 
 @Injectable({
   providedIn: 'root',
@@ -22,5 +23,9 @@ export class TaskService {
 
   getTaskDatasets(jeditaskid: number): Observable<DatasetItem[]> {
     return this.api.get<DatasetItem[]>(`${this.endpoint}/datasets`, { jeditaskid: jeditaskid });
+  }
+
+  getTaskJobSummary(jeditaskid: number, mode: JobSummaryMode = 'drop'): Observable<TaskJobSummary> {
+    return this.api.get<TaskJobSummary>(`${this.endpoint}/${jeditaskid}/job-summary`, { mode });
   }
 }

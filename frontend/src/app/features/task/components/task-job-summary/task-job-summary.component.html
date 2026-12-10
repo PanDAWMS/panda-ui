@@ -1,0 +1,124 @@
+<mat-card>
+  <mat-card-content class="my-1">
+    <!-- Jobs -->
+    <section aria-labelledby="jobs-heading">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-baseline gap-2">
+          <h3 class="font-medium" id="jobs-heading">Jobs</h3>
+          @if (summary(); as s) {
+          <span class="secondary-text">
+            {{ s.njobs.total | pluralize: 'job' }}
+            @if (mode() === 'drop' && s.njobs.dropped > 0) {
+            <span>· {{ s.njobs.dropped | pluralize: 'previous attempt' }} hidden</span>
+            }
+          </span>
+          }
+        </div>
+        <mat-slide-toggle
+          [checked]="mode() === 'nodrop'"
+          [disabled]="isLoading()"
+          (change)="onAllAttemptsToggle($event)">
+          Show all attempts
+        </mat-slide-toggle>
+      </div>
+
+      @if (error(); as err) {
+      <app-error-inline context="Could not load job summary" [error]="err" (retry)="retry.emit()" />
+      } @else if (isLoading()) {
+      <mat-progress-bar aria-label="Loading job summary" mode="indeterminate" />
+      } @else if (summary()) {
+      <div class="flex flex-col">
+        @for (row of stateRows(); track row.category) {
+        <app-progress-bar-segmented
+          [counts]="row.counts"
+          [showLegend]="showLegend()"
+          [title]="(row.category | titlecase) + ' · ' + (row.total | pluralize: 'job')" />
+        } @empty {
+        <p class="secondary-text">This task has no jobs.</p>
+        }
+      </div>
+      }
+    </section>
+
+    <!-- Errors: sub-section of the same card -->
+    @if (!error() && !isLoading() && errors().length > 0) {
+    <section aria-labelledby="errors-heading" class="errors my-2">
+      <div class="errors-title mb-1 flex flex-wrap items-baseline gap-1">
+        <mat-icon aria-hidden="true" class="errors-icon self-center">error</mat-icon>
+        <h4 class="m-0 font-medium" id="errors-heading">{{ nFailedJobs() | pluralize: 'failed job' }}</h4>
+      </div>
+
+      <mat-accordion multi>
+        @for (category of errors(); track category.id; let first = $first) {
+        <mat-expansion-panel class="row-panel" [expanded]="first">
+          <mat-expansion-panel-header>
+            <mat-panel-title>{{ category.name }}</mat-panel-title>
+            <mat-panel-description>
+              {{ category.count | pluralize: 'job' }} · {{ category.pct }}% of run jobs
+            </mat-panel-description>
+          </mat-expansion-panel-header>
+
+          @if (category.description) {
+          <p class="error-desc mb-2 mt-1">{{ category.description }}</p>
+          } @if (category.sites.length > 0) {
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="text-sm font-medium">Top sites:</span>
+            @for (site of category.sites; track site.name) {
+            <app-badge mode="soft" [label]="site.name + ' · ' + site.count" />
+            }
+          </div>
+          }
+
+          <div class="overflow-x-auto">
+            <table class="error-codes w-full text-sm">
+              <caption class="sr-only">
+                Most frequent errors of category
+                {{
+                  category.name
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Error</th>
+                  <th class="text-right" scope="col">Jobs</th>
+                  <th scope="col">Diagnostics</th>
+                  <th scope="col">Example jobs</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (code of category.codes; track code.code) {
+                <tr>
+                  <td class="font-medium">{{ code.code || '-' }}</td>
+                  <td class="text-right">{{ code.count }}</td>
+                  <td>
+                    @for (detail of code.details; track detail.code) {
+                    <div>
+                      @if (code.details.length > 1) {
+                      <span class="font-mono font-medium">{{ detail.code }}</span>
+                      }
+                      <span class="diagnostics">{{ detail.diagnostics || '—' }}</span>
+                      @if (detail.description) {
+                      <p class="error-desc">{{ detail.description }}</p>
+                      }
+                    </div>
+                    }
+                  </td>
+                  <td>
+                    <div class="flex flex-wrap gap-x-2">
+                      @for (pandaid of code.examples; track pandaid) {
+                      <a [routerLink]="['/job', pandaid]">{{ pandaid }}</a>
+                      }
+                    </div>
+                  </td>
+                </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </mat-expansion-panel>
+        }
+      </mat-accordion>
+    </section>
+    }
+  </mat-card-content>
+</mat-card>

@@ -17,13 +17,13 @@
   <div class="flex-1 overflow-y-auto space-y-1">
     <div class="flex items-center gap-2">
       <span class="font-medium text-sm">Created:</span>
-      <span>{{ data.creation_time | date: 'yyyy-MM-dd HH:mm' }}</span>
+      <span>{{ data.creation_time | utcDate: 'yyyy-MM-dd HH:mm' }}</span>
 
       <span class="font-medium text-sm">Started:</span>
-      <span>{{ data.start_time | date: 'yyyy-MM-dd HH:mm' }}</span>
+      <span>{{ data.start_time | utcDate: 'yyyy-MM-dd HH:mm' }}</span>
 
       <span class="font-medium text-sm">Ended:</span>
-      <span>{{ data.end_time | date: 'yyyy-MM-dd HH:mm' }}</span>
+      <span>{{ data.end_time | utcDate: 'yyyy-MM-dd HH:mm' }}</span>
     </div>
 
     <div class="grid grid-cols-1 gap-2">

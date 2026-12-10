@@ -1,23 +1,22 @@
 import {
   Component,
-  input,
-  output,
-  OnInit,
-  OnDestroy,
-  signal,
-  inject,
   computed,
-  ElementRef,
-  viewChildren,
   effect,
+  ElementRef,
+  inject,
+  input,
+  OnDestroy,
+  OnInit,
+  output,
+  signal,
+  viewChildren,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormControl } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
@@ -36,6 +35,12 @@ import {
 } from '../../search.model';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LoggingService } from '../../../../core/services/logging.service';
+import { formatIsoDayShort, fromIsoDay, toIsoDay } from '../../../../shared/utils/format-date';
+
+/** Operators that can appear as `field[op]` query params; all are cleared before re-emitting. */
+const SUPPORTED_OPS: ComparisonOperator[] = ['eq', 'gt', 'gte', 'lt', 'lte', 'in', 'nin', 'wc'];
+const NUMBER_OPS = ['eq', 'gt', 'gte', 'lt', 'lte'] as const;
+const TEXT_OPS = ['in', 'nin', 'eq', 'wc'] as const;
 
 @Component({
   selector: 'app-filter-toolbar',
@@ -47,7 +52,6 @@ import { LoggingService } from '../../../../core/services/logging.service';
     MatSelectModule,
     MatInputModule,
     MatDatepickerModule,
-    MatNativeDateModule,
     MatButtonModule,
     MatIconModule,
     MatChipsModule,
@@ -64,9 +68,9 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private log = inject(LoggingService).forContext('FilterToolbarComponent');
 
-  config = input<FilterToolbarConfig>({ fields: [], time: { defaultPreset: '24h' } });
-  initialParams = input<FilterParams>({});
-  applyFilters = output<FilterParams>();
+  readonly config = input<FilterToolbarConfig>({ fields: [], time: { defaultPreset: '24h' } });
+  readonly initialParams = input<FilterParams>({});
+  readonly applyFilters = output<FilterParams>();
 
   readonly chipMenuTriggers = viewChildren<MatMenuTrigger>('chipMenuTrigger');
   readonly filterInputs = viewChildren<ElementRef<HTMLInputElement>>('filterInput');
@@ -76,12 +80,12 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
   protected customHoursControl!: FormControl<number | null>;
   protected customDaysControl!: FormControl<number | null>;
 
-  protected timeLabel = signal<string>('');
-  protected activeFieldKeys = signal<string[]>([]);
-  protected appliedFieldKeys = signal<string[]>([]);
+  protected readonly timeLabel = signal<string>('');
+  protected readonly activeFieldKeys = signal<string[]>([]);
+  protected readonly appliedFieldKeys = signal<string[]>([]);
 
   // Computes unselected dynamic fields for the '+' menu
-  protected availableFieldConfigs = computed(() => {
+  protected readonly availableFieldConfigs = computed(() => {
     const active = new Set(this.activeFieldKeys());
     return (this.config().fields || []).filter((f) => !active.has(f.key));
   });
@@ -111,6 +115,25 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
     this.destroy$.next();
     const timeConfig = this.config().time;
     const init = this.initialParams();
+    const urlParams = this.route.snapshot.queryParams;
+
+    // URL wins over initialParams; undefined / null / '' all mean "not present"
+    const read = (key: string): unknown => urlParams[key] ?? init[key];
+    const has = (key: string): boolean => {
+      const v = read(key);
+      return v !== undefined && v !== null && v !== '';
+    };
+    const readList = (key: string): string[] => {
+      const v = read(key);
+      return Array.isArray(v) ? v.map(String) : String(v).split(',').filter(Boolean);
+    };
+    const readNumber = (key: string): number | null => {
+      if (!has(key)) {
+        return null;
+      }
+      const n = Number(read(key));
+      return Number.isFinite(n) ? n : null;
+    };
 
     // limits -> validators
     const hourValidators = [Validators.min(1)];
@@ -124,22 +147,30 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
     this.customHoursControl = this.fb.control<number | null>(null, hourValidators);
     this.customDaysControl = this.fb.control<number | null>(null, dayValidators);
 
-    // load and parse params from URL
-    const urlParams = this.route.snapshot.queryParams;
-    const hours = urlParams['hours'] ? Number(urlParams['hours']) : init.hours ?? null;
-    const days = urlParams['days'] ? Number(urlParams['days']) : init.days ?? null;
-    const dateFrom = urlParams['date_from'] || init.date_from || null;
-    const dateTo = urlParams['date_to'] || init.date_to || null;
+    // load and parse time params
+    const hours = readNumber('hours');
+    const days = readNumber('days');
+    // datepicker works with UTC-midnight Dates (UtcDateAdapter)
+    const dateFrom = fromIsoDay(urlParams['date_from'] || init.date_from);
+    const dateTo = fromIsoDay(urlParams['date_to'] || init.date_to);
 
     // Determine preset string representation
-    let preset: QuickTimePreset = timeConfig.defaultPreset || '24h';
-    if (hours) preset = `${hours}h` as QuickTimePreset;
-    else if (days) preset = `${days}d` as QuickTimePreset;
-    else if (dateFrom || dateTo) preset = 'custom';
+    let preset: QuickTimePreset = timeConfig?.defaultPreset || '24h';
+    if (hours) {
+      preset = `${hours}h` as QuickTimePreset;
+    } else if (days) {
+      preset = `${days}d` as QuickTimePreset;
+    } else if (dateFrom || dateTo) {
+      preset = 'custom';
+    }
 
-    // Sync inputs if explicit hours/days were in URL
-    if (hours) this.customHoursControl.setValue(hours, { emitEvent: false });
-    if (days) this.customDaysControl.setValue(days, { emitEvent: false });
+    // Sync inputs if explicit hours/days were given
+    if (hours) {
+      this.customHoursControl.setValue(hours, { emitEvent: false });
+    }
+    if (days) {
+      this.customDaysControl.setValue(days, { emitEvent: false });
+    }
 
     const formGroupControls: Record<string, any> = {
       timePreset: [preset],
@@ -149,66 +180,50 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
       dateTo: [dateTo],
     };
 
-    // Form setup for Dynamic Fields
+    // Form setup for dynamic fields
     const initialActiveKeys: string[] = [];
-    const initialAppliedKeys: string[] = [];
+    const markActive = (key: string): void => {
+      initialActiveKeys.push(key);
+    };
+
     (this.config().fields || []).forEach((field) => {
       if (field.type === 'select') {
         const isMulti = field.multiple ?? true;
-        const defaultOp: ComparisonOperator = isMulti ? 'in' : 'eq';
+        let detectedOp: ComparisonOperator = isMulti ? 'in' : 'eq';
+        let val: unknown = field.defaultValue ?? (isMulti ? [] : null);
 
-        let detectedOp: ComparisonOperator = defaultOp;
-        let val: any = field.defaultValue ?? (isMulti ? [] : null);
-
-        const inKey = `${field.key}[in]`;
-        const ninKey = `${field.key}[nin]`;
-        const eqKey = `${field.key}[eq]`;
-
-        if (urlParams[inKey] != null || init[inKey] != null) {
+        if (has(`${field.key}[in]`)) {
           detectedOp = 'in';
-          const raw = urlParams[inKey] ?? init[inKey];
-          val = typeof raw === 'string' ? raw.split(',') : raw;
-        } else if (urlParams[ninKey] != null || init[ninKey] != null) {
+          val = readList(`${field.key}[in]`);
+        } else if (has(`${field.key}[nin]`)) {
           detectedOp = 'nin';
-          const raw = urlParams[ninKey] ?? init[ninKey];
-          val = typeof raw === 'string' ? raw.split(',') : raw;
-        } else if (urlParams[eqKey] != null || init[eqKey] != null) {
+          val = readList(`${field.key}[nin]`);
+        } else if (has(`${field.key}[eq]`)) {
           detectedOp = 'eq';
-          val = urlParams[eqKey] ?? init[eqKey];
+          val = read(`${field.key}[eq]`);
         }
 
         formGroupControls[`${field.key}_op`] = [detectedOp];
         formGroupControls[`${field.key}_val`] = [val];
 
-        if ((Array.isArray(val) && val.length > 0) || (!Array.isArray(val) && val != null)) {
-          initialActiveKeys.push(field.key);
-          initialAppliedKeys.push(field.key);
+        if (Array.isArray(val) ? val.length > 0 : val !== undefined && val !== null && val !== '') {
+          markActive(field.key);
         }
       } else if (field.type === 'number') {
-        const ops: ComparisonOperator[] = ['eq', 'gt', 'gte', 'lt', 'lte'];
         let detectedOp: ComparisonOperator = 'eq';
         let singleVal: number | null = field.defaultValue ?? null;
         let minVal: number | null = null;
         let maxVal: number | null = null;
 
-        const gteKey = `${field.key}[gte]`;
-        const lteKey = `${field.key}[lte]`;
-
-        if (
-          (urlParams[gteKey] != null || init[gteKey] != null) &&
-          (urlParams[lteKey] != null || init[lteKey] != null)
-        ) {
+        if (has(`${field.key}[gte]`) && has(`${field.key}[lte]`)) {
           detectedOp = 'between';
-          minVal = Number(urlParams[gteKey] ?? init[gteKey]);
-          maxVal = Number(urlParams[lteKey] ?? init[lteKey]);
+          minVal = readNumber(`${field.key}[gte]`);
+          maxVal = readNumber(`${field.key}[lte]`);
         } else {
-          for (const op of ops) {
-            const paramKey = `${field.key}[${op}]`;
-            if (urlParams[paramKey] != null || init[paramKey] != null) {
-              detectedOp = op;
-              singleVal = Number(urlParams[paramKey] ?? init[paramKey]);
-              break;
-            }
+          const op = NUMBER_OPS.find((o) => has(`${field.key}[${o}]`));
+          if (op) {
+            detectedOp = op;
+            singleVal = readNumber(`${field.key}[${op}]`);
           }
         }
 
@@ -217,44 +232,33 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
         formGroupControls[`${field.key}_min`] = [minVal];
         formGroupControls[`${field.key}_max`] = [maxVal];
 
-        if (singleVal != null || minVal != null || maxVal != null) {
-          initialActiveKeys.push(field.key);
-          initialAppliedKeys.push(field.key);
+        if (singleVal !== null || minVal !== null || maxVal !== null) {
+          markActive(field.key);
         }
       } else if (field.type === 'text') {
-        const eqKey = `${field.key}[eq]`;
-        const inKey = `${field.key}[in]`;
-        const wcKey = `${field.key}[wc]`;
-
         let detectedOp: ComparisonOperator = 'eq';
         let val: string | null = field.defaultValue ?? null;
 
-        if (urlParams[inKey] != null || init[inKey] != null) {
-          detectedOp = 'in';
-          val = urlParams[inKey] ?? init[inKey];
-        } else if (urlParams[eqKey] != null || init[eqKey] != null) {
-          detectedOp = 'eq';
-          val = urlParams[eqKey] ?? init[eqKey];
-        } else if (urlParams[wcKey] != null || init[wcKey] != null) {
-          detectedOp = 'wc';
-          val = urlParams[wcKey] ?? init[eqKey];
+        const op = TEXT_OPS.find((o) => has(`${field.key}[${o}]`));
+        if (op) {
+          detectedOp = op;
+          const raw = read(`${field.key}[${op}]`);
+          val = Array.isArray(raw) ? raw.join(',') : String(raw);
         }
 
         formGroupControls[`${field.key}_op`] = [detectedOp];
         formGroupControls[`${field.key}_val`] = [val];
 
         if (val) {
-          initialActiveKeys.push(field.key);
-          initialAppliedKeys.push(field.key);
+          markActive(field.key);
         }
       }
     });
 
     this.filterForm = this.fb.group(formGroupControls);
     this.activeFieldKeys.set(initialActiveKeys);
-    this.appliedFieldKeys.set(initialAppliedKeys);
+    this.appliedFieldKeys.set([...initialActiveKeys]);
 
-    // Update time limit
     this.updateTimeLabel();
   }
 
@@ -277,37 +281,33 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
   }
 
   applyCustomHours(trigger?: MatMenuTrigger): void {
-    if (this.customHoursControl.invalid || !this.customHoursControl.value) {
+    const hrs = this.customHoursControl.value;
+    if (this.customHoursControl.invalid || !hrs || hrs <= 0) {
       return;
     }
-    const hrs = this.customHoursControl.value;
-    if (hrs && hrs > 0) {
-      this.filterForm.patchValue({
-        timePreset: `${hrs}h` as QuickTimePreset,
-        customHours: hrs,
-        customDays: null,
-        dateFrom: null,
-        dateTo: null,
-      });
-    }
+    this.filterForm.patchValue({
+      timePreset: `${hrs}h` as QuickTimePreset,
+      customHours: hrs,
+      customDays: null,
+      dateFrom: null,
+      dateTo: null,
+    });
     trigger?.closeMenu();
     this.emitFilters();
   }
 
   applyCustomDays(trigger?: MatMenuTrigger): void {
-    if (this.customDaysControl.invalid || !this.customDaysControl.value) {
+    const days = this.customDaysControl.value;
+    if (this.customDaysControl.invalid || !days || days <= 0) {
       return;
     }
-    const days = this.customDaysControl.value;
-    if (days && days > 0) {
-      this.filterForm.patchValue({
-        timePreset: `${days}d` as QuickTimePreset,
-        customHours: null,
-        customDays: days,
-        dateFrom: null,
-        dateTo: null,
-      });
-    }
+    this.filterForm.patchValue({
+      timePreset: `${days}d` as QuickTimePreset,
+      customHours: null,
+      customDays: days,
+      dateFrom: null,
+      dateTo: null,
+    });
     trigger?.closeMenu();
     this.emitFilters();
   }
@@ -328,18 +328,19 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
   }
 
   private updateTimeLabel(): void {
-    if (!this.filterForm) return;
+    if (!this.filterForm) {
+      return;
+    }
 
     const val = this.filterForm.value;
     const preset = val.timePreset;
 
     if (preset === 'custom') {
-      const formatDate = (d: any) =>
-        d ? new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '...';
-
-      const from = formatDate(val.dateFrom);
-      const to = formatDate(val.dateTo);
-      this.timeLabel.set(`${from} – ${to}`);
+      const formatDate = (d: Date | string | null): string => {
+        const day = toIsoDay(d);
+        return day ? formatIsoDayShort(day) : '...';
+      };
+      this.timeLabel.set(`${formatDate(val.dateFrom)} – ${formatDate(val.dateTo)}`);
       return;
     }
 
@@ -367,7 +368,9 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
   }
 
   addFilter(key: string): void {
-    if (this.activeFieldKeys().includes(key)) return;
+    if (this.activeFieldKeys().includes(key)) {
+      return;
+    }
 
     this.activeFieldKeys.update((keys) => [...keys, key]);
 
@@ -398,23 +401,11 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
 
     const field = this.getFieldConfig(key);
     if (field?.type === 'select') {
-      const isMulti = field.multiple ?? true;
-      this.filterForm.patchValue({
-        [`${key}_op`]: isMulti ? 'in' : 'eq',
-        [`${key}_val`]: isMulti ? [] : null,
-      });
+      this.clearSelectFilter(key);
     } else if (field?.type === 'number') {
-      this.filterForm.patchValue({
-        [`${key}_op`]: 'eq',
-        [`${key}_val`]: null,
-        [`${key}_min`]: null,
-        [`${key}_max`]: null,
-      });
+      this.clearNumericField(key);
     } else if (field?.type === 'text') {
-      this.filterForm.patchValue({
-        [`${key}_op`]: 'eq',
-        [`${key}_val`]: null,
-      });
+      this.clearTextField(key);
     }
 
     setTimeout(() => {
@@ -459,14 +450,14 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
 
     const prefix = op === 'nin' ? 'Not In' : field.label;
 
-    if (!val || (Array.isArray(val) && val.length === 0)) {
+    if (val === undefined || val === null || val === '' || (Array.isArray(val) && val.length === 0)) {
       return field.label;
     }
 
     if (Array.isArray(val)) {
       if (val.length === 1) {
         const match = options.find((o) => o.value === val[0]);
-        return match ? `${prefix}: ${match.label}` : `${prefix}: 1 selected`;
+        return match ? `${prefix}: ${match.label}` : `${prefix}: ${val[0]}`;
       }
       return `${prefix}: ${val.length} selected`;
     }
@@ -489,11 +480,11 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
     const min = this.filterForm.get(`${field.key}_min`)?.value;
     const max = this.filterForm.get(`${field.key}_max`)?.value;
 
-    if (op === 'between' && (min != null || max != null)) {
-      return `${field.label}: ${min ?? '-\u221E'} to ${max ?? '\u221E'}`;
+    if (op === 'between' && (min !== null || max !== null)) {
+      return `${field.label}: ${min ?? '-∞'} to ${max ?? '∞'}`;
     }
 
-    if (val != null) {
+    if (val !== null && val !== undefined) {
       return `${field.label} ${COMPARISON_OPERATOR_LABELS[op as ComparisonOperator] || ''} ${val}`;
     }
 
@@ -504,11 +495,16 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
     const op = this.filterForm.get(`${field.key}_op`)?.value || 'eq';
     const val = this.filterForm.get(`${field.key}_val`)?.value;
 
-    if (val) {
-      return op === 'in' ? `${field.label} in (${val})` : `${field.label}: "${val}"`;
+    if (!val) {
+      return field.label;
     }
-
-    return field.label;
+    if (op === 'in') {
+      return `${field.label} in (${val})`;
+    }
+    if (op === 'nin') {
+      return `${field.label} not in (${val})`;
+    }
+    return `${field.label}: "${val}"`;
   }
 
   isFilterApplied(key: string): boolean {
@@ -556,20 +552,18 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
     const queryParams: FilterParams = {
       hours: formVal.customHours || (formVal.timePreset?.endsWith('h') ? parseInt(formVal.timePreset, 10) : null),
       days: formVal.customDays || (formVal.timePreset?.endsWith('d') ? parseInt(formVal.timePreset, 10) : null),
-      date_from: formVal.dateFrom ? new Date(formVal.dateFrom).toISOString().split('T')[0] : null,
-      date_to: formVal.dateTo ? new Date(formVal.dateTo).toISOString().split('T')[0] : null,
+      date_from: toIsoDay(formVal.dateFrom),
+      date_to: toIsoDay(formVal.dateTo),
     };
 
     const activeKeys = new Set(this.activeFieldKeys());
-    const supportedOps: ComparisonOperator[] = ['eq', 'gt', 'gte', 'lt', 'lte', 'in', 'nin'];
     const newAppliedKeys: string[] = [];
 
     (this.config().fields || []).forEach((field) => {
-      // Clear out suffix query params if field chip is inactive
+      // Always clear every operator variant first, so a changed operator doesn't leave the old one in the URL
+      SUPPORTED_OPS.forEach((op) => (queryParams[`${field.key}[${op}]`] = null));
+
       if (!activeKeys.has(field.key)) {
-        supportedOps.forEach((op) => {
-          queryParams[`${field.key}[${op}]`] = null;
-        });
         return;
       }
 
@@ -577,12 +571,10 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
         const op: ComparisonOperator = formVal[`${field.key}_op`] || 'in';
         const val = formVal[`${field.key}_val`];
 
-        supportedOps.forEach((o) => (queryParams[`${field.key}[${o}]`] = null));
-
         if (Array.isArray(val) && val.length > 0) {
           queryParams[`${field.key}[${op}]`] = val.join(',');
           newAppliedKeys.push(field.key);
-        } else if (!Array.isArray(val) && val != null) {
+        } else if (!Array.isArray(val) && val !== undefined && val !== null && val !== '') {
           queryParams[`${field.key}[${op}]`] = val;
           newAppliedKeys.push(field.key);
         }
@@ -592,21 +584,23 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
         const min = formVal[`${field.key}_min`];
         const max = formVal[`${field.key}_max`];
 
-        supportedOps.forEach((o) => (queryParams[`${field.key}[${o}]`] = null));
-
         if (op === 'between') {
-          if (min != null) queryParams[`${field.key}[gte]`] = min;
-          if (max != null) queryParams[`${field.key}[lte]`] = max;
-          newAppliedKeys.push(field.key);
-        } else if (val != null) {
+          if (min !== null) {
+            queryParams[`${field.key}[gte]`] = min;
+          }
+          if (max !== null) {
+            queryParams[`${field.key}[lte]`] = max;
+          }
+          if (min !== null || max !== null) {
+            newAppliedKeys.push(field.key);
+          }
+        } else if (val !== null && val !== undefined) {
           queryParams[`${field.key}[${op}]`] = val;
           newAppliedKeys.push(field.key);
         }
       } else if (field.type === 'text') {
         const op: ComparisonOperator = formVal[`${field.key}_op`] || 'eq';
         const val = formVal[`${field.key}_val`];
-
-        supportedOps.forEach((o) => (queryParams[`${field.key}[${o}]`] = null));
 
         if (val) {
           queryParams[`${field.key}[${op}]`] = val;
@@ -615,11 +609,10 @@ export class FilterToolbarComponent implements OnInit, OnDestroy {
       }
     });
 
-    // Update applied keys signal
     this.appliedFieldKeys.set(newAppliedKeys);
 
     // update URL and chip label
-    this.router.navigate([], {
+    void this.router.navigate([], {
       relativeTo: this.route,
       queryParams,
       replaceUrl: true,

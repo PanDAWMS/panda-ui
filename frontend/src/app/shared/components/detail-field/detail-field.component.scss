@@ -5,9 +5,11 @@
     .detail-label {
       color: var(--mat-sys-on-surface-variant, #dddddd);
       line-height: var(--mat-sys-label-small-line-height);
+      font-size: var(--mat-sys-label-small-size);
     }
 
     .detail-value {
+      font-size: var(--mat-sys-body-medium-size);
       font-weight: var(--mat-sys-label-medium-weight);
     }
   }

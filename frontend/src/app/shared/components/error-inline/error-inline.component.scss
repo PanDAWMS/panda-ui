@@ -1,0 +1,32 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: block;
+}
+
+.inline-error {
+  padding: 0.75rem 1rem;
+  background-color: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  border: 1px solid color-mix(in srgb, var(--mat-sys-error) 30%, transparent);
+  border-radius: var(--mat-sys-corner-large, 1rem);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex-shrink: 0;
+    color: var(--mat-sys-error);
+  }
+
+  @include mat.button-overrides(
+    (
+      outlined-label-text-color: var(--mat-sys-on-error-container),
+      outlined-outline-color: var(--mat-sys-on-error-container),
+      outlined-state-layer-color: var(--mat-sys-on-error-container),
+    )
+  );
+
+  button:focus-visible {
+    outline: 2px solid var(--mat-sys-on-error-container);
+    outline-offset: 2px;
+  }
+}

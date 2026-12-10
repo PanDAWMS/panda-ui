@@ -1,16 +1,16 @@
-<mat-card appearance="outlined">
+<mat-card>
   <mat-card-content class="my-1">
     @for (tree of [ { name: 'Input', data: inputTreeData(), icon: 'input' }, { name: 'Output', data: outputTreeData(),
     icon: 'output' } ]; track tree.name) {
-    <mat-tree [dataSource]="tree.data" [childrenAccessor]="childrenAccessor">
+    <mat-tree [childrenAccessor]="childrenAccessor" [dataSource]="tree.data">
       <!-- Nodes with children -->
       <mat-nested-tree-node *matTreeNodeDef="let node; when: hasChildren" #treeNode="matNestedTreeNode">
         <div class="flex items-center">
           <button
             mat-icon-button
             matTreeNodeToggle
-            (click)="$event.stopPropagation()"
-            [disabled]="node.summary.files === 0">
+            [disabled]="node.summary.files === 0"
+            (click)="$event.stopPropagation()">
             <mat-icon>{{ treeNode.isExpanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
           </button>
           <mat-icon class="mr-1">
@@ -20,16 +20,17 @@
             {{ node.name | breakAt: '.-' }}
           </span>
           @if (node.name === "Input" && node.summary.containers > 0) {
-          <app-badge [label]="node.summary.containers | pluralize: 'container'" mode="text" class="mr-1" />
+          <app-badge class="mr-1" mode="text" [label]="node.summary.containers | pluralize: 'container'" />
           }
-          <app-badge [label]="node.summary.datasets | pluralize: 'dataset'" mode="text" class="mr-1" />
+          <app-badge class="mr-1" mode="text" [label]="node.summary.datasets | pluralize: 'dataset'" />
           @if (node.name === "Input") {
           <app-progress-bar-segmented
             [counts]="node.summary.counts"
-            [title]="node.summary.files | pluralize: 'file'"
-            [showLegend]="true" />
+            [showLegend]="false"
+            [showPct]="true"
+            [title]="node.summary.files | pluralize: 'file'" />
           } @else {
-          <app-badge [label]="node.summary.files | pluralize: 'file'" mode="text" class="mr-1" />
+          <app-badge class="mr-1" mode="text" [label]="node.summary.files | pluralize: 'file'" />
           }
         </div>
 
@@ -47,7 +48,7 @@
           <span class="flex-1 text-sm">
             {{ node.name | breakAt: '.-' }}
           </span>
-          <app-badge [label]="node.summary.files | pluralize: 'file'" mode="text"></app-badge>
+          <app-badge mode="text" [label]="node.summary.files | pluralize: 'file'"></app-badge>
         </div>
       </mat-nested-tree-node>
     </mat-tree>

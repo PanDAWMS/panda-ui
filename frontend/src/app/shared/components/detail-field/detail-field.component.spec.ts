@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { beforeEach, describe, expect, it } from 'vitest';
 import { DetailFieldComponent } from './detail-field.component';
 
 describe('DetailFieldComponent', () => {
@@ -13,6 +13,8 @@ describe('DetailFieldComponent', () => {
 
     fixture = TestBed.createComponent(DetailFieldComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('label', 'Status');
+    fixture.componentRef.setInput('value', 'running');
     fixture.detectChanges();
   });
 

@@ -1,5 +1,6 @@
 import { PaginationQueryParams } from '../../shared/models/pagination.model';
 import { MultiselectOption } from '../../shared/models/option.model';
+import { PageDefinition } from '../../layout/page-layout.model';
 
 export const PENDING_STATUSES = ['registered', 'defined', 'pending', 'ready', 'paused'] as const;
 
@@ -155,4 +156,37 @@ export type TaskDetailField = {
 export type TaskDetailSection = {
   title: string;
   fields: TaskDetailField[];
+};
+
+export const TASK_PAGE: PageDefinition<TaskItemDetail> = {
+  fields: {
+    tasktype: { label: 'Type', hideLabel: true, options: { anal: 'analysis', prod: 'production' } },
+    processingtype: { label: 'Processing', hideLabel: true },
+    campaign: { label: 'Campaign', link: '/tasks?campaign[eq]={campaign}' },
+    reqid: { label: 'Request', link: '/tasks?reqid[eq]={reqid}' },
+    workinggroup: { label: 'Group', link: '/tasks?workinggroup[eq]={workinggroup}' },
+    username: { label: 'User', link: '/tasks?username[eq]={username}' },
+    parent_tid: { label: 'Parent', link: '/task/{parent_tid}', hideWhenEqual: 'jeditaskid' },
+    currentpriority: { label: 'Priority', type: 'number', previousKey: 'taskpriority' },
+    corecount: { label: 'Cores', type: 'number' },
+    attemptnr: { label: 'Attempt', type: 'number' },
+    nucleus: { label: 'Nucleus' },
+    gshare: { label: 'Global Share', link: '/tasks?gshare[in]={gshare}' },
+    modificationtime: { label: 'Updated', type: 'date' },
+  },
+  defaults: {
+    identity: ['tasktype', 'username', 'parent_tid'],
+    execution: ['gshare', 'currentpriority', 'corecount', 'attemptnr'],
+    blocks: ['timeline', 'alerts', 'jobSummary', 'datasetSummary', 'datasets', 'parameters'],
+  },
+  variants: {
+    prod: {
+      identity: ['tasktype', 'processingtype', 'campaign', 'reqid', 'gshare', 'workinggroup', 'username', 'parent_tid'],
+      execution: ['currentpriority', 'corecount', 'attemptnr', 'nucleus'],
+    },
+    anal: {
+      identity: ['tasktype', 'username', 'gshare', 'parent_tid'],
+      execution: ['gshare', 'currentpriority', 'corecount', 'attemptnr'],
+    },
+  },
 };

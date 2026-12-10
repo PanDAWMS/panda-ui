@@ -1,0 +1,49 @@
+.label {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.time {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.utc {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.summary {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// bar
+.tone-bg {
+  background: var(--tone-color);
+}
+.track-bg {
+  background: var(--mat-sys-outline-variant);
+}
+.pending-ring {
+  box-shadow: inset 0 0 0 2px var(--mat-sys-outline-variant);
+}
+
+.live {
+  background: repeating-linear-gradient(90deg, var(--tone-color) 0 8px, transparent 8px 12px);
+  background-size: 24px 100%;
+  animation: flow 1.2s linear infinite;
+}
+
+@keyframes flow {
+  to {
+    background-position: 24px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live {
+    animation: none;
+  }
+}

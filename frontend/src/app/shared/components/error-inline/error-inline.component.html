@@ -1,0 +1,7 @@
+<div class="inline-error flex items-center gap-3" role="alert">
+  <mat-icon aria-hidden="true">error_outline</mat-icon>
+  <span class="min-w-0 flex-1"> @if (context()) { {{ context() }}: }{{ message() }} </span>
+  @if (retryable()) {
+  <button mat-stroked-button type="button" (click)="retry.emit()">Retry</button>
+  }
+</div>

@@ -29,7 +29,7 @@ body {
   // Set a default background, font and text colors for the application using
   // Angular Material's system-level CSS variables. Learn more about these
   // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
+  background-color: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
 
@@ -41,10 +41,10 @@ body {
 
 :root {
   // Override system-level typography variables to use smaller font sizes and line heights
-  --mat-sys-title-large-size: 1rem;
-  --mat-sys-title-large-line-height: 1.25rem;
-  --mat-sys-title-medium-size: 0.875rem;
-  --mat-sys-title-medium-line-height: 1.125rem;
+  --mat-sys-title-large-size: 1.25rem;
+  --mat-sys-title-large-line-height: 1.5rem;
+  --mat-sys-title-medium-size: 1rem;
+  --mat-sys-title-medium-line-height: 1.25rem;
   --mat-sys-title-small-size: 0.875rem;
   --mat-sys-title-small-line-height: 1.125rem;
 
@@ -76,11 +76,21 @@ body {
   --mat-sys-headline-small-size: 0.875rem;
   --mat-sys-headline-small-line-height: 1.125rem;
 
+  // One shape scale, used everywhere
+  --app-shape-no: 0; // buttons
+  --app-shape-sm: 4px; // chips, inputs, menus
+  --app-shape-md: 8px; // cards, panels, alerts
+
+  --app-container-height-sm: 24px;
+  --app-container-height-md: 32px;
+
+  --app-icon-size: 16px;
+
   @include mat.button-overrides(
     (
-      text-container-shape: 0px,
-      filled-container-shape: 0px,
-      outlined-container-shape: 0px,
+      text-container-shape: var(--app-shape-no),
+      filled-container-shape: var(--app-shape-no),
+      outlined-container-shape: var(--app-shape-no),
       text-touch-target-display: none,
       filled-touch-target-display: none,
       outlined-touch-target-display: none,
@@ -90,11 +100,11 @@ body {
 
   @include mat.card-overrides(
     (
-      elevated-container-shape: 0,
-      filled-container-shape: 0,
-      outlined-container-shape: 5px,
-      outlined-container-color: var(--mat-sys-surface),
-      outlined-outline-color: var(--mat-sys-outline),
+      elevated-container-shape: var(--app-shape-md),
+      filled-container-shape: var(--app-shape-md),
+      outlined-container-shape: var(--app-shape-md),
+      outlined-container-color: var(--mat-sys-surface-container-lowest),
+      outlined-outline-color: transparent,
       title-text-line-height: var(--mat-sys-title-medium-line-height),
       title-text-size: var(--mat-sys-title-large-size),
       title-text-weight: var(--mat-sys-title-medium-weight),
@@ -103,7 +113,7 @@ body {
 
   @include mat.chips-overrides(
     (
-      container-height: 32px,
+      container-height: var(--app-container-height-md),
       container-shape-radius: 0.25rem,
       with-avatar-avatar-size: 20px,
       with-avatar-avatar-shape-radius: 20px,
@@ -115,9 +125,12 @@ body {
 
   @include mat.expansion-overrides(
     (
-      container-shape: 5px,
-      header-expanded-state-height: 48px,
-      header-collapsed-state-height: 32px,
+      container-shape: var(--app-shape-md),
+      container-background-color: var(--mat-sys-surface-container-lowest),
+      header-expanded-state-height: var(--app-container-height-md),
+      header-collapsed-state-height: var(--app-container-height-md),
+      header-text-size: var(--mat-sys-title-small-size),
+      container-elevation-shadow: none,
     )
   );
 
@@ -134,8 +147,8 @@ body {
 
   @include mat.form-field-overrides(
     (
-      outlined-container-shape: 0,
-      container-height: 32px,
+      outlined-container-shape: var(--app-shape-no),
+      container-height: var(--app-container-height-md),
       container-text-line-height: var(--mat-sys-label-medium-line-height),
       container-text-size: var(--mat-sys-label-medium-size),
       container-vertical-padding: 0.4rem,
@@ -151,8 +164,8 @@ body {
 
   @include mat.icon-button-overrides(
     (
-      icon-size: 1.5rem,
-      state-layer-size: 1.5rem,
+      icon-size: var(--app-icon-size),
+      state-layer-size: var(--app-icon-size),
       touch-target-size: 2rem,
       focus-state-layer-opacity: 0,
       hover-state-layer-opacity: 0,
@@ -162,12 +175,18 @@ body {
 
   @include mat.menu-overrides(
     (
-      container-shape: 0,
+      container-shape: var(--app-shape-no),
       divider-bottom-spacing: 0,
       divider-top-spacing: 0,
       item-spacing: 0,
       item-leading-spacing: 0.5rem,
       item-trailing-spacing: 0.5rem,
+    )
+  );
+
+  @include mat.paginator-overrides(
+    (
+      container-background-color: transparent,
     )
   );
 
@@ -181,21 +200,55 @@ body {
 
   @include mat.sidenav-overrides(
     (
-      container-shape: 0,
+      container-shape: var(--app-shape-no),
     )
   );
 
   @include mat.snack-bar-overrides(
     (
-      container-shape: 0,
+      container-shape: var(--app-shape-no),
       container-color: var(--mat-sys-on-error-container),
       supporting-text-color: var(--mat-sys-on-error),
       button-color: var(--mat-sys-on-error),
     )
   );
 
+  @include mat.slide-toggle-overrides(
+    (
+      track-height: 16px,
+      track-width: 32px,
+      track-outline-width: 1px,
+
+      handle-height: 16px,
+      handle-width: 32px,
+
+      unselected-handle-size: 10px,
+      selected-handle-size: 12px,
+      with-icon-handle-size: 12px,
+      pressed-handle-size: 14px,
+      selected-icon-size: 8px,
+      unselected-icon-size: 8px,
+
+      // handle center: 8px from the left (off), 24px from the left (on)
+      unselected-handle-horizontal-margin: 0 3px,
+      unselected-with-icon-handle-horizontal-margin: 0 2px,
+      unselected-pressed-handle-horizontal-margin: 0 1px,
+      selected-handle-horizontal-margin: 0 18px,
+      selected-with-icon-handle-horizontal-margin: 0 18px,
+      selected-pressed-handle-horizontal-margin: 0 17px,
+
+      state-layer-size: var(--app-container-height-sm),
+      touch-target-size: var(--app-container-height-sm),
+      selected-hover-state-layer-opacity: 0,
+      unselected-hover-state-layer-opacity: 0,
+      selected-pressed-state-layer-opacity: 0,
+      unselected-pressed-state-layer-opacity: 0,
+    )
+  );
+
   @include mat.table-overrides(
     (
+      background-color: transparent,
       header-container-height: var(--mat-sys-headline-small-line-height),
       header-headline-line-height: var(--mat-sys-headline-small-line-height),
       header-headline-size: var(--mat-sys-headline-small-size),
@@ -228,8 +281,9 @@ body {
 
   @include mat.tree-overrides(
     (
+      container-background-color: transparent,
       node-text-size: var(--mat-sys-body-medium-size),
-      node-min-height: 24px,
+      node-min-height: var(--app-container-height-sm),
     )
   );
 
@@ -240,14 +294,6 @@ body {
     }
     .mat-mdc-card-content {
       padding: 0 0.5rem;
-    }
-  }
-  mat-card.mat-mdc-card-elevated {
-    .mat-mdc-card-header {
-      background-color: var(--mat-sys-secondary-container, #ffffff);
-    }
-    .mat-mdc-card-content {
-      padding: 0;
     }
   }
 
@@ -276,6 +322,17 @@ body {
     .mat-expansion-panel-body {
       padding: 0 0.5rem 0.5rem 0.5rem;
     }
+    .section-panel {
+      box-shadow: none;
+    }
+    .row-panel {
+      box-shadow: none;
+      background: transparent;
+      border-radius: 0;
+      & + .row-panel {
+        border-top: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 50%, transparent);
+      }
+    }
   }
 
   .mat-mdc-form-field {
@@ -291,10 +348,13 @@ body {
   }
 
   .mat-icon {
-    font-size: 16px;
-    height: 16px;
-    width: 16px;
-    line-height: 16px;
+    font-size: var(--app-icon-size);
+    width: var(--app-icon-size);
+    height: var(--app-icon-size);
+    line-height: var(--app-icon-size);
+  }
+  .mat-mdc-icon-button .mat-icon {
+    --app-icon-size: var(--mat-icon-button-icon-size, 24px);
   }
 
   .mat-mdc-autocomplete-panel,
@@ -340,16 +400,14 @@ body {
       padding: 0.2rem 0.5rem;
     }
     tr.mat-mdc-row {
-      &:nth-child(even) {
-        background-color: var(--mat-sys-surface-container-low, #f9fafb);
-      }
-
       &:nth-child(odd) {
-        background-color: var(--mat-sys-surface, #ffffff);
+        background-color: transparent;
       }
-
+      &:nth-child(even) {
+        background-color: var(--mat-sys-surface-container-low);
+      }
       &:hover {
-        background-color: var(--mat-sys-surface-container-high, #f3f4f6);
+        background-color: var(--mat-sys-surface-container);
       }
     }
     a {

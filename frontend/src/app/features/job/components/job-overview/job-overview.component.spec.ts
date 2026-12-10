@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { JobOverviewComponent } from './job-overview.component';
-import { appConfig } from '../../../../app.config';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 
 describe('JobOverviewComponent', () => {
   let component: JobOverviewComponent;
@@ -10,7 +12,8 @@ describe('JobOverviewComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [JobOverviewComponent],
-      providers: [...appConfig.providers],
+      // mocked HTTP: unit tests must never call a real backend
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(JobOverviewComponent);

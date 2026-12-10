@@ -1,52 +1,41 @@
-import { Injectable } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { AppConfig } from '../../shared/models/app-config.model';
 import { environment } from '../../../environments/environment';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class AppConfigService {
-  private config: AppConfig;
+  private readonly _config = signal<AppConfig>({ ...environment });
+  readonly config = this._config.asReadonly();
 
-  constructor() {
-    // get defaults from local environment
-    this.config = { ...environment };
-  }
+  readonly installedApps = computed<ReadonlySet<string>>(() => {
+    const raw = this._config().installedApps;
+    const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? [raw] : [];
+    return new Set(list.map((a) => a.trim().toLowerCase()));
+  });
 
-  // merge runtime config with defaults
   setConfig(config: Partial<AppConfig>): void {
-    this.config = { ...this.config, ...config };
+    this._config.update((current) => ({
+      ...current,
+      ...config,
+      layouts: { ...current.layouts, ...config.layouts },
+    }));
   }
 
-  getConfig(): AppConfig | undefined {
-    return this.config;
+  getConfig(): AppConfig {
+    return this._config();
   }
 
-  // read-only access to API URL
   get apiUrl(): string {
-    return this.config.apiUrl;
+    return this._config().apiUrl;
   }
 
+  /** Reactive when called inside a template, computed() or effect(). */
   hasApp(appName: string): boolean {
-    const normalizedAppName = appName.toLowerCase();
-    const installedApps = this.config?.installedApps;
-    if (!installedApps) {
-      return false;
-    }
-    const apps = Array.isArray(installedApps)
-      ? installedApps
-      : typeof installedApps === 'string'
-      ? [installedApps]
-      : [];
-
-    return apps.some((app) => {
-      const normalized = app.toLowerCase();
-      return normalized === normalizedAppName || normalized === 'all';
-    });
+    const apps = this.installedApps();
+    return apps.has('all') || apps.has(appName.toLowerCase());
   }
 
-  // general getter for other config
   get<K extends keyof AppConfig>(key: K): AppConfig[K] {
-    return this.config[key];
+    return this._config()[key];
   }
 }
