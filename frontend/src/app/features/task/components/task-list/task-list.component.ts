@@ -109,6 +109,30 @@ export class TaskListComponent implements OnInit, AfterViewInit {
         type: 'text',
         maxLength: 64,
       },
+      {
+        key: 'reqid',
+        label: 'Request ID',
+        type: 'number',
+      },
+      {
+        key: 'processingtype',
+        label: 'Proc',
+        type: 'text',
+        maxLength: 128,
+      },
+      {
+        key: 'gshare',
+        label: 'Global Share',
+        type: 'select',
+        maxLength: 64,
+        multiple: true,
+      },
+      {
+        key: 'workinggroup',
+        label: 'Group',
+        type: 'text',
+        maxLength: 64,
+      },
     ],
   };
   currentFilterParams: FilterParams = {};

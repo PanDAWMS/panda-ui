@@ -185,7 +185,7 @@ class TaskJobSummary:
 
     def _errors(self, error_descriptions: dict) -> list[dict]:
         run_counts = self.state_counts.get("run", Counter())
-        n_run_final = run_counts["finished"] + run_counts["failed"]
+        n_run = sum(run_counts.values())
 
         summary = []
         for category_id, category in self.errors.items():
@@ -196,7 +196,7 @@ class TaskJobSummary:
                     "name": JOB_ERROR_CATEGORIES.get(str(category_id), JOB_ERROR_CATEGORIES["0"]),
                     "description": JOB_ERROR_CATEGORY_DESCRIPTIONS.get(str(category_id), ""),
                     "count": category["count"],
-                    "pct": round(100.0 * category["count"] / n_run_final, 1) if n_run_final else 0,
+                    "pct": round(100.0 * category["count"] / n_run, 1) if n_run else 0,
                     "sites": [{"name": s, "count": n} for s, n in category["sites"].most_common(JOB_SUMMARY_N_TOP_ERROR_SITES)],
                     "codes": top_codes,
                 }

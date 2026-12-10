@@ -215,29 +215,29 @@ body {
 
   @include mat.slide-toggle-overrides(
     (
-      track-height: var(--app-container-height-sm),
-      track-width: 40px,
+      track-height: 16px,
+      track-width: 32px,
+      track-outline-width: 1px,
 
-      handle-height: 18px,
-      handle-width: 40px,
+      handle-height: 16px,
+      handle-width: 32px,
 
-      // = track-width → no extra slide
-      unselected-handle-size: 12px,
-      selected-handle-size: 18px,
-      with-icon-handle-size: 18px,
-      pressed-handle-size: 20px,
-      selected-icon-size: 12px,
-      unselected-icon-size: 12px,
+      unselected-handle-size: 10px,
+      selected-handle-size: 12px,
+      with-icon-handle-size: 12px,
+      pressed-handle-size: 14px,
+      selected-icon-size: 8px,
+      unselected-icon-size: 8px,
 
-      // handle center: 12px from the left (off), 28px from the left (on)
-      unselected-handle-horizontal-margin: 0 6px,
-      unselected-with-icon-handle-horizontal-margin: 0 3px,
-      unselected-pressed-handle-horizontal-margin: 0 2px,
-      selected-handle-horizontal-margin: 0 19px,
-      selected-with-icon-handle-horizontal-margin: 0 19px,
-      selected-pressed-handle-horizontal-margin: 0 18px,
+      // handle center: 8px from the left (off), 24px from the left (on)
+      unselected-handle-horizontal-margin: 0 3px,
+      unselected-with-icon-handle-horizontal-margin: 0 2px,
+      unselected-pressed-handle-horizontal-margin: 0 1px,
+      selected-handle-horizontal-margin: 0 18px,
+      selected-with-icon-handle-horizontal-margin: 0 18px,
+      selected-pressed-handle-horizontal-margin: 0 17px,
 
-      state-layer-size: var(--app-container-height-md),
+      state-layer-size: var(--app-container-height-sm),
       touch-target-size: var(--app-container-height-sm),
       selected-hover-state-layer-opacity: 0,
       unselected-hover-state-layer-opacity: 0,

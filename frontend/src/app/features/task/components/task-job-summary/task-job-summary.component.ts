@@ -48,6 +48,7 @@ export class TaskJobSummaryComponent {
   readonly summary: InputSignal<TaskJobSummary | null> = input<TaskJobSummary | null>(null);
   readonly isLoading: InputSignal<boolean> = input<boolean>(false);
   readonly error: InputSignal<Error | undefined> = input<Error | undefined>(undefined);
+  readonly showLegend: InputSignal<boolean> = input<boolean>(false);
   readonly mode: ModelSignal<JobSummaryMode> = model<JobSummaryMode>('drop');
   readonly retry = output<void>();
 

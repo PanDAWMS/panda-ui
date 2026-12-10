@@ -20,7 +20,7 @@
     <app-task-overview [task]="task" />
     }
 
-    <!-- Datasets: only once the task itself is fine -->
+    <!-- Datasets -->
     @if (!taskLoadingError()) { @if (datasetsLoadingError(); as err) {
     <app-error-inline context="Could not load datasets" [error]="err" (retry)="datasetsResource.reload()" />
     } @else if (isDatasetsLoading()) {
@@ -30,5 +30,22 @@
     } @else if (taskDetails()) {
     <app-dataset-summary [datasets]="datasets()" [isInputContainer]="isInputContainer()" [isTask]="true" />
     } }
+
+    <!-- Jobs -->
+    @if (jobSummaryLoadingError(); as err) {
+    <app-error-inline context="Could not load jobs" [error]="err" (retry)="jobSummaryResource.reload()" />
+    } @else if (isJobSummaryLoading()) {
+    <div class="flex justify-center p-4">
+      <mat-spinner aria-label="Loading jobs" diameter="24" />
+    </div>
+    } @else {
+    <app-task-job-summary
+      [error]="jobSummaryLoadingError()"
+      [isLoading]="isJobSummaryLoading()"
+      [mode]="jobSummaryMode()"
+      [summary]="jobSummary()"
+      (modeChange)="jobSummaryMode.set($event)"
+      (retry)="jobSummaryResource.reload()" />
+    }
   </div>
 </section>

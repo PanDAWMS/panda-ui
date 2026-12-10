@@ -10,6 +10,13 @@
 <div class="flex flex-col gap-2 p-2">
   <app-task-overview [task]="currentTask" />
 
+  @if (jobSummaryLoadingError(); as err) {
+  <app-error-inline context="Could not load jobs" [error]="err" (retry)="jobSummaryResource.reload()" />
+  } @else if (isJobSummaryLoading()) {
+  <div class="flex justify-center p-4">
+    <mat-spinner aria-label="Loading jobs" diameter="24" />
+  </div>
+  } @else {
   <app-task-job-summary
     [error]="jobSummaryLoadingError()"
     [isLoading]="isJobSummaryLoading()"
@@ -17,8 +24,7 @@
     [summary]="jobSummary()"
     (modeChange)="jobSummaryMode.set($event)"
     (retry)="jobSummaryResource.reload()" />
-
-  @if (datasetsLoadingError(); as err) {
+  } @if (datasetsLoadingError(); as err) {
   <app-error-inline context="Could not load datasets" [error]="err" (retry)="datasetsResource.reload()" />
   } @else if (isDatasetsLoading()) {
   <div class="flex justify-center p-4">

@@ -27,11 +27,11 @@
       } @else if (isLoading()) {
       <mat-progress-bar aria-label="Loading job summary" mode="indeterminate" />
       } @else if (summary()) {
-      <div class="flex flex-col gap-2">
+      <div class="flex flex-col">
         @for (row of stateRows(); track row.category) {
         <app-progress-bar-segmented
           [counts]="row.counts"
-          [showLegend]="true"
+          [showLegend]="showLegend()"
           [title]="(row.category | titlecase) + ' · ' + (row.total | pluralize: 'job')" />
         } @empty {
         <p class="secondary-text">This task has no jobs.</p>
@@ -59,9 +59,9 @@
           </mat-expansion-panel-header>
 
           @if (category.description) {
-          <p class="mb-2 text-sm">{{ category.description }}</p>
+          <p class="error-desc mb-2 mt-1">{{ category.description }}</p>
           } @if (category.sites.length > 0) {
-          <div class="mb-2 flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1">
             <span class="text-sm font-medium">Top sites:</span>
             @for (site of category.sites; track site.name) {
             <app-badge mode="soft" [label]="site.name + ' · ' + site.count" />
@@ -88,17 +88,17 @@
               <tbody>
                 @for (code of category.codes; track code.code) {
                 <tr>
-                  <td class="font-mono whitespace-nowrap">{{ code.code || 'no error code' }}</td>
+                  <td class="font-medium">{{ code.code || '-' }}</td>
                   <td class="text-right">{{ code.count }}</td>
                   <td>
                     @for (detail of code.details; track detail.code) {
-                    <div class="mb-1">
+                    <div>
                       @if (code.details.length > 1) {
                       <span class="font-mono font-medium">{{ detail.code }}</span>
                       }
                       <span class="diagnostics">{{ detail.diagnostics || '—' }}</span>
                       @if (detail.description) {
-                      <p class="text-xs secondary-text">{{ detail.description }}</p>
+                      <p class="error-desc">{{ detail.description }}</p>
                       }
                     </div>
                     }

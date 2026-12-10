@@ -26,7 +26,8 @@
           @if (node.name === "Input") {
           <app-progress-bar-segmented
             [counts]="node.summary.counts"
-            [showLegend]="true"
+            [showLegend]="false"
+            [showPct]="true"
             [title]="node.summary.files | pluralize: 'file'" />
           } @else {
           <app-badge class="mr-1" mode="text" [label]="node.summary.files | pluralize: 'file'" />

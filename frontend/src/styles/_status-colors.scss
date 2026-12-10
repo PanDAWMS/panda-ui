@@ -70,10 +70,10 @@
   --status-rose-text: #9d174d;
 
   // Gray
-  --status-gray-color: #64748b;
-  --status-gray-bg: #f1f5f9;
-  --status-gray-border: #cbd5e1;
-  --status-gray-text: #334155;
+  --status-gray-color: #737373;
+  --status-gray-bg: #f5f5f5;
+  --status-gray-border: #d4d4d4;
+  --status-gray-text: #404040;
 }
 
 // ============================================================
@@ -210,11 +210,8 @@ $status-colors: (
 :root {
   @each $status, $color in $status-colors {
     --status-#{$status}-color: var(--status-#{$color}-color);
-
     --status-#{$status}-bg: var(--status-#{$color}-bg);
-
     --status-#{$status}-border: var(--status-#{$color}-border);
-
     --status-#{$status}-text: var(--status-#{$color}-text);
   }
 }

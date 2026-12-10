@@ -8,6 +8,17 @@
     color: var(--mat-sys-error);
   }
 
+  .mat-expansion-panel {
+    box-shadow: none;
+
+    &:not(:last-child) {
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+    }
+  }
+  .mat-expanded .mat-expansion-panel-header {
+    background-color: color-mix(in srgb, var(--mat-sys-error-container) 50%, transparent);
+  }
+
   @include mat.expansion-overrides(
     (
       header-description-color: var(--mat-sys-on-surface-variant),
@@ -20,6 +31,12 @@
 .errors-icon {
   --app-icon-size: 1.125em;
   color: var(--mat-sys-error);
+}
+
+.error-desc {
+  font-size: var(--mat-sys-label-small-size);
+  line-height: var(--mat-sys-label-small-size);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .secondary-text {
@@ -35,13 +52,24 @@
     text-align: left;
     color: var(--mat-sys-on-surface-variant);
     border-bottom: 1px solid var(--mat-sys-outline-variant);
-    padding: 0.25rem 0.5rem;
+    padding: 0.25rem 0.375rem;
   }
 
   td {
     vertical-align: top;
-    padding: 0.375rem 0.5rem;
+    padding: 0.25rem 0.375rem;
     border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+    a {
+      text-decoration-line: underline;
+      text-decoration-style: dotted;
+
+      &:hover {
+        color: var(--mat-sys-error);
+        text-decoration-style: solid;
+        text-decoration-color: var(--mat-sys-error);
+      }
+    }
   }
 
   tbody tr:last-child td {

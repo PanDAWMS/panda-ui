@@ -27,6 +27,7 @@ import { DatasetItem } from '../../../dataset/dataset.model';
 import { DatasetSummaryComponent } from '../../../dataset/components/dataset-summary/dataset-summary.component';
 import { JobSummaryMode, TaskJobSummary } from '../../task-job-summary.model';
 import { ErrorInlineComponent } from '../../../../shared/components/error-inline/error-inline.component';
+import { TaskJobSummaryComponent } from '../task-job-summary/task-job-summary.component';
 
 @Component({
   selector: 'app-task-details-panel',
@@ -38,6 +39,7 @@ import { ErrorInlineComponent } from '../../../../shared/components/error-inline
     TaskOverviewComponent,
     DatasetSummaryComponent,
     ErrorInlineComponent,
+    TaskJobSummaryComponent,
   ],
   templateUrl: './task-details-panel.component.html',
   styleUrl: './task-details-panel.component.scss',

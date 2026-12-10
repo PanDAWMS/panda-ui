@@ -68,7 +68,7 @@ export class TaskOverviewComponent {
 
   protected readonly taskLink = computed(() => {
     const tpl =
-      this.layout().fields('identity').length >= 0 ? this.layoutService.for('task', TASK_PAGE).fields('_').length : 0; // placeholder removed below
+      this.layout().fields('identity').length >= 0 ? this.layoutService.for('task', TASK_PAGE).fields('_').length : 0;
     return null;
   });
 
